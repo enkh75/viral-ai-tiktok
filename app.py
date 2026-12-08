@@ -66,9 +66,15 @@ def home():
     comparison = legacy_table("model_comparison.csv")
     hero(TITLE, "Жарияланым метадеректеріне сүйеніп, бейненің 100 000 қаралымға жету әлеуетін бағалау.",
          home=True)
+    scale = research_results("e11_dataset")
     with st.container(key="home_metrics"):
-        cards([("VIRAL-50K жарияланымы", "50 000"), ("Тазаланған бейне", "46 838"),
-               ("Бастапқы Test AP", f"{legacy_table('test_results.csv').iloc[0]['AP']:.4f}")])
+        if scale:
+            cards([("VIRAL-160K жарияланымы", f"{scale['raw']:,}"),
+                   ("Тазаланған бейне", f"{scale['eligible']:,}"),
+                   ("Оқытудағы бейне", f"{scale['train']:,}")])
+        else:
+            cards([("VIRAL-50K жарияланымы", "50 000"), ("Тазаланған бейне", "46 838"),
+                   ("Бастапқы Test AP", f"{legacy_table('test_results.csv').iloc[0]['AP']:.4f}")])
     st.button("Болжам жасау", type="primary", on_click=lambda: st.session_state.update(page=PAGES[1]))
     left, right = st.columns(2)
     with left:
@@ -83,6 +89,9 @@ def home():
             st.write("Ашық дереккөзден VIRAL-50K іріктемесін қалыптастырдық, деректерді тазаладық, "
                      "белгілерді әзірледік және модельдерді оқытып, тексердік. Нәтижелерді "
                      "салыстырып, AI моделін Streamlit болжам формасына біріктірдік.")
+            if scale:
+                st.write("VIRAL-50K-ны 110 000 жарияланыммен толықтырып, "
+                         "VIRAL-160K негізінде бірнеше модельді қайта оқытып, салыстырдық.")
     with right:
         with st.container(border=True):
             st.subheader("Мақсат пен міндеттер")
@@ -145,10 +154,23 @@ def prediction():
 
 
 def dataset():
-    hero("VIRAL-50K", "2025 жылғы қаңтар–мамырдағы жарияланым метадеректерінің зерттеу іріктемесі.")
+    scale = research_results("e11_dataset")
+    hero("VIRAL-160K" if scale else "VIRAL-50K",
+         "2025 жылғы қаңтар–мамырдағы жарияланым метадеректерінің зерттеу іріктемесі.")
     st.markdown(f"[Hugging Face · datasocial/tiktok-5.6B-videos]({SOURCE_URL}) · CC BY-NC 4.0")
+    if scale:
+        st.subheader("VIRAL-160K · E11 оқыту іріктемесі")
+        cards([("Жарияланым", f"{scale['raw']:,}"), ("Тазаланған бейне", f"{scale['eligible']:,}"),
+               ("Viral", f"{scale['viral']:,}")])
+        table(pd.DataFrame([
+            ("VIRAL-50K", scale["legacy_raw"], scale["legacy_eligible"]),
+            ("Қосымша іріктеме", scale["expansion_raw"], scale["expansion_eligible"]),
+            ("Біріктірілген VIRAL-160K", scale["raw"], scale["eligible"]),
+        ], columns=["Іріктеме", "Жарияланым", "Тазаланған бейне"]))
+        st.caption(f"Train · {scale['train']:,} · Validation · {scale['validation']:,} · "
+                   f"Бөлек сақталған бастапқы және ішкі Test · {scale['reserved']:,}")
+    st.subheader("VIRAL-50K · бастапқы іріктеу және тазалау")
     cards([("Бастапқы жазба", "50 000"), ("Дерек бағаны", "31"), ("Үлгіге жарамды бейне", "46 838")])
-    st.subheader("Іріктеу және тазалау")
     table(pd.DataFrame([
         ("Айына 10 000 жазба, ағындық араластыру", 50000),
         ("Фотоны алып тастау, қайталауды және мәндерді тексеру", 46961),
@@ -210,7 +232,10 @@ def analysis_page():
         st.caption(f"Медиана · {summary['median_views']:,.0f} қаралым · 90 күн сүзгісінен кейін")
         if "expansion" in data:
             st.subheader("География · бастапқы және кеңейтілген іріктеме")
-            items = [("VIRAL-50K", summary), ("Кеңейту пилоты", data["expansion"])]
+            items = [("VIRAL-50K", summary), ("Қосымша іріктеме", data["expansion"])]
+            scale = research_results("e11_dataset")
+            if scale:
+                items.append(("VIRAL-160K", {"n": scale["eligible"], "country": scale["country"]}))
             table(pd.DataFrame([{
                 "Іріктеме": name, "Бейне": item["n"],
                 "Екі әріптік ел коды": item["country"]["two_letter_codes"],
@@ -224,7 +249,7 @@ def analysis_page():
                     for country, count in item["country"]["counts"].items() if country in top]
             charts.bars(pd.DataFrame(rows, columns=["Ел", "Іріктеме", "Үлес"]),
                         "Ел", "Үлес", series="Іріктеме:N", height=235)
-            st.caption("Дереккөздегі екі әріптік кодтар саналады. Пилот E0–E10 оқыту мен бағалауға енгізілген жоқ.")
+            st.caption("Дереккөздегі екі әріптік кодтар саналады. VIRAL-160K екі іріктемені біріктіреді.")
     st.subheader("Белгілердің маңыздылығы")
     importance = legacy_table("feature_importance.csv")
     shown = importance.assign(Белгі=importance["Feature"].map(FEATURES)).rename(columns={"Importance": "AP өзгерісі"})
@@ -249,6 +274,7 @@ def methodology():
 - Үш қатпарлы стратификацияланған кросс-валидация тек Train ішінде орындалады. Масштабтау, санаттарды кодтау, TF-IDF сөздігі және теңгерімдеу әр оқыту қатпарында құрылады.
 - Параметрлер CV AP арқылы, финалдық кандидат Validation AP арқылы таңдалады. Классификация шегі Validation F1 арқылы бекітіледі.
 - E10 — жариялау айы бойынша бөлінген ретроспективті тексеріс. Екі модель бірдей бейнелерді бағалайды. LightGBM бастапқы шегін, зерттеу кандидаты валидацияда бекітілген шегін пайдаланады.
+- E11 — VIRAL-160K негізіндегі қайта оқыту. Бастапқы мен қосымша деректер 70/15/15 бойынша бөлек бөлінді. Нәтиже 2025 жылғы желтоқсан мен 2026 жылғы қаңтар–ақпандағы жаңа іріктемеде есептелді.
 """)
 
 
@@ -257,6 +283,11 @@ def experiments():
     results = research_results("validation") or []
     trials = research_results("cv_trials") or []
     holdout = research_results("e10")
+    scale = research_results("e11")
+    scale_selection = research_results("e11_selection")
+    if scale_selection:
+        results.extend({"eid": "E11", **row} for row in scale_selection["validation"])
+    trials.extend(research_results("e11_cv_trials") or [])
     summary = []
     for eid, (label, _) in EXPERIMENTS.items():
         rows = [row for row in results if row["eid"] == eid]
@@ -265,7 +296,7 @@ def experiments():
         if eid == "E10" and holdout:
             state, ap = "Аяқталды · Test", holdout["candidate"]["AP"]
         elif rows or eid == "E0":
-            state = "Аяқталды · Validation"
+            state = "Аяқталды · Validation / Test" if eid == "E11" and scale else "Аяқталды · Validation"
             if ap is None:
                 ap = float(legacy_table("model_comparison.csv")["AP"].max())
         else:
@@ -284,6 +315,9 @@ def experiments():
             st.json([row for row in trials if row["eid"] == eid], expanded=False)
     elif eid == "E10" and holdout:
         show_holdout_table(holdout)
+    if eid == "E11" and scale:
+        st.subheader("Жаңа уақыттық тест")
+        show_score_table(scale["outcomes"])
     st.markdown(f"[Зерттеу коды мен журналы]({GITHUB_URL}/tree/codex/viral-ai-research-dashboard/research)")
 
 
@@ -338,12 +372,28 @@ def comparison():
 
 
 def show_holdout_table(report):
-    frame = pd.DataFrame([report["baseline"], report["candidate"]]).rename(columns={"name": "Модель"})
+    show_score_table([report["baseline"], report["candidate"]])
+
+
+def show_score_table(rows):
+    frame = pd.DataFrame(rows).rename(columns={"name": "Модель"})
     table(frame[["Модель", *METRICS, "Threshold", "TN", "FP", "FN", "TP"]].round(4))
 
 
 def results_page():
     hero("Модель нәтижелері", "Бастапқы LightGBM тесті және кейінгі айлардағы тәуелсіз салыстыру.")
+    scale = research_results("e11")
+    if scale:
+        st.subheader("E11 · VIRAL-160K · 2025 желтоқсан – 2026 ақпан")
+        cards([("Тест бейнелері", f"{scale['n']:,}"), ("Viral", f"{scale['viral']:,}"),
+               ("VIRAL-160K-пен ортақ ID", str(scale["development_overlap"]))])
+        show_score_table(scale["outcomes"])
+        test_leader = max(scale["outcomes"], key=lambda row: row["AP"])
+        st.caption(f"Validation AP бойынша таңдалған нұсқа · {scale['selected']}. "
+                   f"Тесттегі ең жоғары AP · {test_leader['name']} ({test_leader['AP']:.4f}).")
+        plot = pd.DataFrame(scale["outcomes"]).rename(columns={"name": "Модель"})
+        charts.bars(plot, "Модель", "AP", height=max(145, len(plot) * 32))
+        st.divider()
     report = research_results("e10")
     if report:
         st.subheader("E10 · 2025 жылғы қыркүйек–қараша")
@@ -431,6 +481,13 @@ def conclusion():
                  f"бастапқы LightGBM AP мәні **{report['baseline']['AP']:.4f}** болды. "
                  f"AP айырмасы **{report['ap_difference']:+.4f}**. "
                  "Болжам формасы сақталған бастапқы LightGBM моделін пайдаланады.")
+    scale = research_results("e11")
+    if scale:
+        data = research_results("e11_dataset")
+        selected = next(row for row in scale["outcomes"] if row["name"] == scale["selected"])
+        st.write(f"E11-де {data['raw']:,} жарияланым біріктіріліп, {data['train']:,} бейнемен "
+                 f"{len(scale['outcomes']) - 1} нұсқа оқытылды. Жаңа тестте таңдалған модельдің AP мәні "
+                 f"**{selected['AP']:.4f}**, бастапқы модельдің AP мәні **{scale['baseline']['AP']:.4f}**.")
     st.subheader("Зерттеу шектеулері")
     st.markdown("""
 - Сирек класс және айлар бойынша өзгеретін база модель сапасына әсер етеді.

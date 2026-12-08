@@ -23,10 +23,10 @@ def test_navigation_and_prediction():
         app.sidebar.radio[0].set_value(name).run()
         assert not app.exception, (name, app.exception)
     app.sidebar.radio[0].set_value("Эксперименттер").run()
-    for eid in ("E2", "E9", "E10"):
+    for eid in ("E2", "E9", "E10", "E11"):
         app.selectbox[0].set_value(eid).run()
         assert not app.exception, (eid, app.exception)
-        assert len(app.dataframe) == 2
+        assert len(app.dataframe) == (3 if eid == "E11" else 2)
     app.sidebar.radio[0].set_value("Fine-tuning").run()
     for label in ("CatBoost", "Logistic Regression"):
         app.selectbox[0].set_value(label).run()

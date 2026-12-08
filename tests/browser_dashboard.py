@@ -15,6 +15,8 @@ def run(port, chrome, output):
         url = f"http://127.0.0.1:{port}"
         page.goto(url)
         expect(page.get_by_role("heading", name=TITLE)).to_be_visible(timeout=30000)
+        expect(page.get_by_text("Даулетбек Энхара және Дәуренқызы Ақбота", exact=False)).to_be_visible()
+        expect(page.get_by_text("VIRAL-160K жарияланымы", exact=True)).to_be_visible()
         menu_button = page.get_by_role("button", name="Main menu")
         menu = page.get_by_role("menu", name="Main menu")
         menu_button.click()
@@ -24,8 +26,9 @@ def run(port, chrome, output):
         route = page.get_by_test_id("stSidebar")
         for name in PAGES:
             route.get_by_text(name, exact=True).click()
-            heading = {"Басты бет": TITLE, "Датасет": "VIRAL-50K"}.get(name, name)
-            expect(page.get_by_role("heading", name=heading, exact=True, level=1)).to_be_visible()
+            heading = {"Басты бет": TITLE, "Датасет": "VIRAL-160K"}.get(name, name)
+            expect(page.get_by_role("heading", name=heading, exact=True, level=1)).to_be_visible(timeout=20000)
+            expect(page.get_by_role("button", name="Stop", exact=True)).to_have_count(0, timeout=20000)
             expect(page.get_by_test_id("stException")).to_have_count(0)
 
         def choose(option):

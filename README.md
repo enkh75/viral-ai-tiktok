@@ -63,3 +63,22 @@ python -m pip install pytest playwright
 python -m pytest -q
 PYTHONPATH=. python tests/browser_dashboard.py --port 8501 --chrome "/path/to/chrome"
 ```
+
+### VIRAL-160K · E11
+
+VIRAL-50K және 110 000 қосымша жарияланым біріктірілді. 160 000 жарияланымнан
+139 469 жарамды бейне қалды. Жеті нұсқа 97 627 бейнемен оқытылып, 20 921 бейнемен
+валидацияланды. [VIRAL-160K әдісі және E11 нәтижелері](research/VIRAL-160K.md)
+
+```bash
+python -m research.acquire legacy
+python -m research.acquire expansion
+python -m research.acquire holdout
+python -m research.scale train
+python -m research.acquire scale-holdout
+python -m research.scale evaluate
+python -m research.scale_report
+```
+
+E10 деректері E11-де бейне ID қиылысын тексеру үшін оқылады. Модельді
+таңдау E11 тесті есептелгенге дейін Validation AP арқылы бекітіледі.

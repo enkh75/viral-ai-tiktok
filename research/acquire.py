@@ -20,6 +20,7 @@ REVISION = "a466d03349b4afa490ac8906c8b5d17f6006abc0"
 BASE = f"https://huggingface.co/datasets/{DATASET}/resolve/{REVISION}/data"
 DEVELOPMENT_MONTHS = [f"2025-{month:02d}" for month in range(1, 6)]
 HOLDOUT_MONTHS = [f"2025-{month:02d}" for month in range(9, 12)]
+SCALE_HOLDOUT_MONTHS = ["2025-12", "2026-01", "2026-02"]
 COLUMNS = ["video_id", "posted_at", "stats_updated_at", "type", "duration_ms",
            "country", "language", "caption", "views"]
 
@@ -157,7 +158,8 @@ def id_digest(frame):
 
 def acquire(mode, output, workers):
     output.mkdir(parents=True, exist_ok=True)
-    months = HOLDOUT_MONTHS if mode == "holdout" else DEVELOPMENT_MONTHS
+    months = {"holdout": HOLDOUT_MONTHS, "scale-holdout": SCALE_HOLDOUT_MONTHS}.get(
+        mode, DEVELOPMENT_MONTHS)
     with ThreadPoolExecutor(max_workers=workers) as pool:
         results = list(pool.map(sample_month, [(month, output, mode) for month in months]))
     frame = pd.concat([result[0] for result in results], ignore_index=True)
@@ -172,7 +174,7 @@ def acquire(mode, output, workers):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["legacy", "holdout", "expansion"])
+    parser.add_argument("mode", choices=["legacy", "holdout", "expansion", "scale-holdout"])
     parser.add_argument("--output", type=Path, default=Path("research_data"))
     parser.add_argument("--workers", type=int, default=4)
     args = parser.parse_args()
