@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_navigation_and_prediction():
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
     assert not app.exception
-    assert TITLE in app.get("html")[0].proto.body or any(
-        TITLE in element.proto.body for element in app.get("html"))
+    home = next(element.proto.body for element in app.get("html") if TITLE in element.proto.body)
+    assert "Даулетбек Энхара және Дәуренқызы Ақбота" in home
     app.button[0].click().run()
     assert app.sidebar.radio[0].value == "Болжам жасау"
     for name in PAGES:

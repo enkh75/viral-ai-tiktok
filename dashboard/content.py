@@ -2,7 +2,7 @@
 SOURCE_URL = "https://huggingface.co/datasets/datasocial/tiktok-5.6B-videos"
 GITHUB_URL = "https://github.com/enkh75/viral-ai-tiktok"
 TITLE = "TikTok бейнелерінің вирусша таралуын болжау"
-AUTHORS = ("Даулетбек Энхара",)
+AUTHORS = ("Даулетбек Энхара", "Дәуренқызы Ақбота")
 PAGES = (
     "Басты бет", "Болжам жасау", "Датасет", "Деректерді талдау", "ML әдістемесі",
     "Эксперименттер", "Fine-tuning", "Модельдерді салыстыру",

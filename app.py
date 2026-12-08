@@ -43,7 +43,7 @@ def research_results(name):
 def hero(title, description, *, home=False):
     kicker = '<div class="va-kicker">VIRAL AI · Машиналық оқыту</div>' if home else ""
     authors = (f'<p class="va-authors"><strong>Орындағандар</strong> · '
-               f'{escape(", ".join(AUTHORS))}</p>') if home else ""
+               f'{escape(" және ".join(AUTHORS))}</p>') if home else ""
     st.html(f'<div class="va-hero">{kicker}<h1>{escape(title)}</h1>'
             f'<p>{escape(description)}</p>{authors}</div>')
 

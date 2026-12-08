@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from dashboard.content import EXPERIMENTS, METRICS, SOURCE_URL
+from dashboard.content import AUTHORS, EXPERIMENTS, METRICS, SOURCE_URL
 
 OBJECTIVES = {
     "E0": ("Төрт тарихи алгоритмді ортақ өлшеммен салыстыру.",
@@ -122,6 +122,7 @@ def publish(run, output):
     e0_cv = next(row["cv_ap"] for row in cv if row["name"] == "LightGBM")
     lines = [
         "# VIRAL AI · Зерттеу журналы", "",
+        f'**Орындағандар** · {" және ".join(AUTHORS)}', "",
         "## Жиындар мен нұсқалар", "",
         f"Дереккөз — [datasocial/tiktok-5.6B-videos]({SOURCE_URL}), "
         f"ревизия `{data['source']['revision']}`. Қаңтар–мамыр, әр айға 10 000 жазба, "
