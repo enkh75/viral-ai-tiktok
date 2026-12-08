@@ -1,0 +1,40 @@
+{
+  "candidate": {
+    "eid": "E2",
+    "name": "LightGBM + SMOTENC",
+    "cv_ap": 0.06194802188398655,
+    "configuration": {
+      "eid": "E2",
+      "name": "LightGBM + SMOTENC",
+      "family": "lgbm",
+      "advanced": false,
+      "text": false,
+      "sampler": "smotenc",
+      "params": {}
+    },
+    "AP": 0.10715936285157404,
+    "ROC-AUC": 0.761770538366283,
+    "Precision": 0.14798206278026907,
+    "Recall": 0.28205128205128205,
+    "F1-score": 0.19411764705882353,
+    "Accuracy": 0.9610019925989183,
+    "Threshold": 0.10610772199053022,
+    "TN": 6719,
+    "FP": 190,
+    "FN": 84,
+    "TP": 33,
+    "ap_sum": 0.10715936285157404,
+    "auc_pair_credit": 615779.4999999999
+  },
+  "candidate_sha256": "9d2ec2e88fa119d2d245494d4c78cb213d0ee4979c957e48b7ab53544210984b",
+  "baseline_sha256": "e0058bd06c0df43f0c5ae83c30eb500bf08042f1d97e29fb783cfa66398d5b3f",
+  "legacy_parquet_sha256": "a945041ea9c9e1be7210d597431af450f91606469b7b9b94cdb9ecdc0e83e442",
+  "legacy_validation_ap_verified": 0.07323009927155577,
+  "seed": 42,
+  "folds": 3,
+  "counts": {
+    "train": 32786,
+    "validation": 7026,
+    "archived_test_unused": 7026
+  }
+}

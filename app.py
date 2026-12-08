@@ -1,181 +1,461 @@
+"""VIRAL AI research dashboard and the original LightGBM prediction entry point."""
+from html import escape
+import json
 from pathlib import Path
-import re
 import warnings
+
+import altair as alt
 import joblib
 import pandas as pd
-import matplotlib.pyplot as plt
-import numpy as np
 import streamlit as st
 
+from dashboard import charts
+from dashboard.content import (AUTHORS, EXPERIMENTS, FEATURES, GITHUB_URL, LEGACY_CM,
+                               METHODS, METRICS, PAGES, SCHEMA, SOURCE_URL, TITLE)
+from research.features import BASE_FEATURES, CATEGORICAL, legacy_row
+
 ROOT = Path(__file__).resolve().parent
-st.set_page_config(page_title='VIRAL AI | Analytics', page_icon='⚡', layout='wide')
-DARK='#101125'; PANEL='#17182f'; INK='#f2efff'; MUTED='#a6a8c8'; PURPLE='#a78bfa'; CYAN='#46e5ee'; PINK='#f472b6'
-st.markdown('''<style>
-.stApp {background:radial-gradient(ellipse at 80% 0%,#24204c 0%,transparent 45%),radial-gradient(ellipse at 0% 80%,#28153d 0%,transparent 45%),#0b0c1b;color:#f2efff;}
-[data-testid="stHeader"] {background:transparent;}
-[data-testid="stSidebar"] {background:linear-gradient(160deg,#1a1933,#101125);border-right:1px solid #51417a;}
-[data-testid="stSidebar"] label {color:#d9d5f6!important;}
-[data-testid="stSidebar"] [role="radiogroup"] {gap:8px;}
-[data-testid="stSidebar"] [role="radiogroup"] label {padding:12px;border-radius:12px;background:#ffffff07;border:1px solid #ffffff08;}
-[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {background:linear-gradient(100deg,#7147c966,#3c70c544);border-color:#9b7cf9;box-shadow:0 0 18px #a78bfa22;}
-.block-container {max-width:1440px;padding-top:2.4rem;padding-bottom:3rem;}
-h1,h2,h3 {color:#f5f1ff!important;letter-spacing:-.035em;}
-[data-testid="stMetric"] {background:linear-gradient(140deg,#252044,#151b33);border:1px solid #65518b;border-radius:18px;padding:18px;box-shadow:0 4px 24px #4b2d8026;}
-[data-testid="stMetricValue"] {color:#c4b5fd!important;}
-[data-testid="stMetricLabel"] {color:#bfc1df!important;}
-[data-testid="stVerticalBlockBorderWrapper"], [data-testid="stForm"] {background:#17182fbb;border:1px solid #4b426b;border-radius:18px;}
-.stButton button,.stFormSubmitButton button {background:linear-gradient(110deg,#7045e8,#b337d2);border:1px solid #c5a3ff;color:#fff!important;border-radius:12px;min-height:46px;font-weight:700;box-shadow:0 0 22px #a855f744;}
-.stButton button:hover,.stFormSubmitButton button:hover {filter:brightness(1.17);border-color:#55e6ff;}
-[data-baseweb="input"], [data-baseweb="textarea"], [data-baseweb="select"]>div {background:#15162b!important;border-color:#535078!important;border-radius:10px;}
-.hero {background:linear-gradient(120deg,#291d50,#14263e);border:1px solid #8865da;border-radius:24px;padding:30px;box-shadow:0 0 35px #914cff22;margin-bottom:22px;}
-.kicker {color:#61e6ef;font-size:12px;font-weight:700;letter-spacing:.17em;text-transform:uppercase;}
-.hero h1 {font-size:clamp(30px,5vw,56px);margin:10px 0 5px;line-height:1.08;}
-.hero p {color:#c2c3de;max-width:850px;margin:10px 0 0;line-height:1.6;}
-.brand {font-size:25px;font-weight:800;color:#e3d6ff;letter-spacing:.06em;}
-.brand small {display:block;font-size:10px;letter-spacing:.18em;color:#55e4ef;margin-top:5px;}
-.note {border-left:3px solid #a78bfa;background:#211d3b;padding:14px 18px;border-radius:8px;margin:10px 0;color:#dad5ef;}
-.scorecard {background:linear-gradient(155deg,#272044,#111a30);padding:20px;border-radius:20px;border:1px solid #6e58a8;text-align:center;}
-@media(max-width:640px){.block-container{padding-left:1rem;padding-right:1rem}.hero{padding:20px}.hero h1{font-size:32px}}
-</style>''',unsafe_allow_html=True)
+RESULTS = ROOT / "research" / "results"
+ARCHIVE_CHARTS = {
+    "Бастапқы модельдерді салыстыру": "model_comparison.png",
+    "Жіктеу шегін оңтайландыру": "threshold_optimization.png",
+    "Бастапқы қателер матрицасы": "confusion_matrix.png",
+    "Бастапқы белгілердің маңыздылығы": "feature_importance.png",
+}
+DAYS = ["Дүйсенбі", "Сейсенбі", "Сәрсенбі", "Бейсенбі", "Жұма", "Сенбі", "Жексенбі"]
+
 
 @st.cache_resource
 def load_model():
-    return joblib.load(ROOT / 'tiktok_viral_model.pkl')
+    return joblib.load(ROOT / "tiktok_viral_model.pkl")
+
 
 @st.cache_data
-def table(name):
+def legacy_table(name):
     return pd.read_csv(ROOT / name)
 
-bundle=load_model(); model=bundle['model']; threshold=float(bundle['threshold'])
-comparison=table('model_comparison.csv'); test=table('test_results.csv'); importance=table('feature_importance.csv')
-metrics=['Accuracy','Precision','Recall','F1-score','ROC-AUC','AP']
-labels={'duration_sec':'Бейне ұзақтығы','language':'Тіл','caption_length':'Мәтін ұзындығы','word_count':'Сөздер саны','hashtag_count':'Хэштегтер','day_of_week':'Апта күні','mention_count':'Аталымдар','country':'Ел','is_weekend':'Демалыс күні','post_hour':'Жариялау сағаты'}
 
-def hero(tag,title,description):
-    st.markdown(f'<div class="hero"><div class="kicker">{tag}</div><h1>{title}</h1><p>{description}</p></div>',unsafe_allow_html=True)
+def research_results(name):
+    path = RESULTS / f"{name}.json"
+    return json.loads(path.read_text()) if path.exists() else None
 
-def chart_axes(figsize=(8,4)):
-    fig,ax=plt.subplots(figsize=figsize,facecolor=PANEL)
-    ax.set_facecolor(PANEL); ax.tick_params(colors=MUTED,labelsize=9)
-    for spine in ax.spines.values(): spine.set_visible(False)
-    ax.grid(axis='y',color='#52516e',alpha=.25); ax.set_axisbelow(True)
-    ax.xaxis.label.set_color(MUTED); ax.yaxis.label.set_color(MUTED)
-    return fig,ax
 
-def show(fig):
-    fig.tight_layout(pad=1.5); st.pyplot(fig); plt.close(fig)
+def hero(title, description, *, home=False):
+    kicker = '<div class="va-kicker">VIRAL AI · Машиналық оқыту</div>' if home else ""
+    authors = (f'<p class="va-authors"><strong>Орындағандар</strong> · '
+               f'{escape(", ".join(AUTHORS))}</p>') if home else ""
+    st.html(f'<div class="va-hero">{kicker}<h1>{escape(title)}</h1>'
+            f'<p>{escape(description)}</p>{authors}</div>')
 
-def ap_chart():
-    d=comparison.sort_values('AP'); fig,ax=chart_axes((7,3.4))
-    bars=ax.barh(d['Model'],d['AP'],color=[CYAN if n==bundle['model_name'] else PURPLE for n in d['Model']],height=.55)
-    ax.bar_label(bars,fmt='%.4f',padding=5,color=INK,fontsize=9); ax.set_xlim(0,max(d.AP)*1.28); ax.set_xlabel('Average Precision'); ax.grid(False); show(fig)
 
-def feature_chart():
-    d=importance.sort_values('Importance'); fig,ax=chart_axes((8,4.6))
-    ax.barh(d.Feature.map(labels).fillna(d.Feature),d.Importance,color=[CYAN if x>=0 else PINK for x in d.Importance],height=.64)
-    ax.axvline(0,color=MUTED,lw=.8); ax.set_xlabel('AP өзгерісі'); ax.grid(False); show(fig)
+def cards(values):
+    for col, (label, value) in zip(st.columns(len(values)), values):
+        col.metric(label, value)
 
-def score_gauge(score):
-    fig,ax=plt.subplots(figsize=(5,2.6),subplot_kw={'polar':True},facecolor=PANEL)
-    ax.set_facecolor(PANEL); ax.set_theta_direction(-1); ax.set_theta_offset(np.pi); ax.set_ylim(0,1); ax.set_axis_off()
-    ax.bar(np.pi/2,.23,width=np.pi,bottom=.72,color='#35364e',align='center')
-    if score>0: ax.bar(np.pi*score/2,.23,width=np.pi*score,bottom=.72,color=PURPLE,align='center')
-    ax.plot([np.pi*threshold,np.pi*threshold],[.66,1],color=CYAN,lw=3)
-    ax.text(.5,.48,f'{score:.4f}',transform=ax.transAxes,ha='center',va='center',color=INK,fontsize=26,fontweight='bold')
-    ax.text(.5,.35,'MODEL SCORE',transform=ax.transAxes,ha='center',color=MUTED,fontsize=9)
-    show(fig)
 
-st.sidebar.markdown('<div class="brand">⚡ VIRAL AI<small>INTELLIGENT ANALYTICS</small></div>',unsafe_allow_html=True)
-st.sidebar.divider()
-pages=['Басты бет','Болжам жасау','Деректерді талдау','Модельдерді салыстыру','Модель нәтижелері','Жоба туралы']
-page=st.sidebar.radio('Мәзір',pages,key='page')
-st.sidebar.divider(); st.sidebar.caption('ML ENGINE / LightGBM'); st.sidebar.caption('2026 · Оқу жобасы')
+def table(frame):
+    st.dataframe(frame, hide_index=True, width="stretch")
 
-if page=='Басты бет':
-    hero('01 / OVERVIEW · MACHINE LEARNING','VIRAL AI','TikTok бейнелерінің вирусша таралуын болжау · Метадеректер негізіндегі машиналық оқыту прототипі.')
-    a,b,c,d=st.columns(4); a.metric('Бастапқы жарияланымдар','50 000'); b.metric('Бейне жазбалары','46 961'); c.metric('ML алгоритмдері','3 + 1'); d.metric('Кіріс белгілері','10')
-    l,r=st.columns([1.6,1])
-    with l:
-        st.subheader('Модельдер рейтингі'); ap_chart(); st.caption('Валидация жиыны · AP бойынша салыстыру')
-    with r:
-        st.subheader('ML қозғалтқышы'); st.metric('Таңдалған модель',bundle['model_name']); st.metric('Валидация AP',f'{comparison.iloc[0].AP:.4f}'); st.metric('Тест Recall',f'{test.iloc[0].Recall:.2%}')
-    st.subheader('Жүйе архитектурасы'); st.markdown('<div class="note">Деректер → тазалау → белгілер құру → оқыту → бағалау → болжам</div>',unsafe_allow_html=True)
-    st.info('Оқу прототипі. Модель нақты танымалдыққа кепілдік бермейді.')
-    def go(): st.session_state.page='Болжам жасау'
-    st.button('Болжам жасау →',on_click=go,use_container_width=True)
-elif page=='Болжам жасау':
-    hero('02 / PREDICT','Бейненің вирустық әлеуеті','10 кіріс белгісі · LightGBM · Қаралым, лайк және репост болжамға берілмейді.')
-    l,r=st.columns([1.25,1])
-    with l:
-        st.subheader('Бейне параметрлері')
-        with st.form('prediction'):
-            duration=st.number_input('Бейне ұзақтығы (секунд)',min_value=0.001,value=30.0,step=1.0,format='%.3f')
-            caption=st.text_area('Бейне сипаттамасы',placeholder='Мәтін және #хэштегтер',height=120)
-            a,b=st.columns(2)
-            country=a.text_input('Ел коды (мысалы, AE)',value='AE').strip().upper() or 'unknown'
-            language=b.text_input('Тіл коды (en, ru, kk, ar, un)',value='en').strip().lower() or 'unknown'
-            days=['Дүйсенбі','Сейсенбі','Сәрсенбі','Бейсенбі','Жұма','Сенбі','Жексенбі']
-            day=a.selectbox('Апта күні',range(7),format_func=lambda i:days[i]); hour=b.slider('Жариялау сағаты (UTC)',0,23,18)
-            submit=st.form_submit_button('⚡ Болжам жасау',use_container_width=True)
-    with r:
-        st.subheader('Болжам нәтижесі')
-        if submit:
-            row={'duration_sec':duration,'caption_length':len(caption),'word_count':len(caption.split()),'hashtag_count':len(re.findall(r'#\w+',caption)),'mention_count':len(re.findall(r'@\w+',caption)),'post_hour':hour,'day_of_week':day,'is_weekend':int(day>=5),'country':country,'language':language}
-            X=pd.DataFrame([row],columns=bundle['features'])
-            with warnings.catch_warnings():
-                warnings.filterwarnings('ignore',message='X does not have valid feature names, but LGBMClassifier was fitted with feature names')
-                score=float(model.predict_proba(X)[0,1])
-            score_gauge(score); a,b=st.columns(2); a.metric('Модель бағасы (0–1)',f'{score:.4f}'); b.metric('Жіктеу шегі',f'{threshold:.4f}')
-            if score>=threshold: st.success('Болжанған класс: Viral (1)')
-            else: st.info('Болжанған класс: Not Viral (0)')
-            if country!='AE': st.warning('Оқыту деректерінде БАӘ басым. Басқа елдер үшін сапа расталмаған.')
-            with st.expander('Модельге берілген 10 белгі'): st.dataframe(X,hide_index=True)
+
+def archive(label):
+    with st.expander(label + " · мұрағат"):
+        st.image(str(ROOT / ARCHIVE_CHARTS[label]), width="stretch")
+
+
+def home():
+    comparison = legacy_table("model_comparison.csv")
+    hero(TITLE, "Жарияланым метадеректеріне сүйеніп, бейненің 100 000 қаралымға жету әлеуетін бағалау.",
+         home=True)
+    with st.container(key="home_metrics"):
+        cards([("VIRAL-50K жарияланымы", "50 000"), ("Тазаланған бейне", "46 838"),
+               ("Бастапқы Test AP", f"{legacy_table('test_results.csv').iloc[0]['AP']:.4f}")])
+    st.button("Болжам жасау", type="primary", on_click=lambda: st.session_state.update(page=PAGES[1]))
+    left, right = st.columns(2)
+    with left:
+        with st.container(border=True):
+            st.subheader("Өзектілігі")
+            st.write("TikTok бейнесі жарияланғанға дейін оның таралуын бағалау қиын. "
+                     "Авторлар мен контент топтарына бейне ұзақтығы, мәтіні және жариялау уақыты "
+                     "қандай ақпарат беретінін түсіну пайдалы. Сирек кездесетін вирустық бейнелерді "
+                     "табу үшін модельдің нақты шектеулерін өлшеу қажет.")
+        with st.container(border=True):
+            st.subheader("Біздің үлесіміз")
+            st.write("Ашық дереккөзден VIRAL-50K іріктемесін қалыптастырдық, деректерді тазаладық, "
+                     "белгілерді әзірледік және модельдерді оқытып, тексердік. Нәтижелерді "
+                     "салыстырып, AI моделін Streamlit болжам формасына біріктірдік.")
+    with right:
+        with st.container(border=True):
+            st.subheader("Мақсат пен міндеттер")
+            st.write("Жариялау кезінде қолжетімді метадеректермен вирустық класты болжау әдісін бағалау.")
+            st.markdown("1. Зерттеу іріктемесін жасау және деректерді талдау.\n"
+                        "2. Төрт бастапқы әдісті оқыту және салыстыру.\n"
+                        "3. Теңгерімдеу, мәтін мен гиперпараметрлерді зерттеу.\n"
+                        "4. Кейінгі кезеңде екі модельді бірдей деректермен тексеру.\n"
+                        "5. Түсінікті веб-болжам және қайта орындалатын журнал құру.")
+    st.subheader("Бастапқы модельдердің валидациясы")
+    charts.bars(comparison.rename(columns={"Model": "Модель"}), "Модель", "AP", height=170)
+    st.caption("Деректер → тазалау → белгілер → оқыту → бағалау → болжам")
+
+
+def prediction():
+    hero("Болжам жасау", "Бейненің сипаттамасы, ұзақтығы, елі, тілі және жариялау уақыты бойынша бағалау.")
+    bundle = load_model()
+    threshold = float(bundle["threshold"])
+    left, right = st.columns([1.25, 1])
+    with left, st.form("prediction"):
+        st.subheader("Бейне параметрлері")
+        duration = st.number_input("Бейне ұзақтығы (секунд)", min_value=.001, value=30.0,
+                                   step=1.0, format="%.3f")
+        caption = st.text_area("Бейне сипаттамасы", placeholder="Мәтін және #хэштегтер", height=120)
+        a, b = st.columns(2)
+        country = a.text_input("Ел коды", value="AE", help="Мысалы, AE немесе KZ")
+        language = b.text_input("Тіл коды", value="en", help="Мысалы, kk, ru, en, ar немесе un")
+        day = a.selectbox("Апта күні", range(7), format_func=DAYS.__getitem__)
+        hour = b.slider("Жариялау сағаты (UTC)", 0, 23, 18)
+        submitted = st.form_submit_button("Болжамды есептеу", type="primary", width="stretch")
+    if submitted:
+        row = legacy_row(duration, caption, hour, day, country, language)
+        frame = pd.DataFrame([row], columns=bundle["features"])
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", message="X does not have valid feature names, but LGBMClassifier was fitted with feature names")
+            score = float(bundle["model"].predict_proba(frame)[0, 1])
+        st.session_state["last_prediction"] = (score, row)
+
+    with right, st.container(border=True):
+        st.subheader("Болжам нәтижесі")
+        if "last_prediction" in st.session_state:
+            score, row = st.session_state["last_prediction"]
+            cards([("Модель бағасы", f"{score:.4f}"), ("Жіктеу шегі", f"{threshold:.4f}")])
+            st.html(f'<div class="va-track" role="img" aria-label="Модель бағасы {score:.4f}, '
+                    f'шек {threshold:.4f}"><span style="width:{100 * score:.4f}%"></span>'
+                    f'<i style="left:{100 * threshold:.4f}%"></i></div>'
+                    '<div class="va-scale"><span>0</span><span>1</span></div>')
+            if score >= threshold:
+                st.success("Болжанған класс · Viral (1)")
+            else:
+                st.info("Болжанған класс · Not Viral (0)")
+            if row["country"] != "AE":
+                st.warning("Оқыту іріктемесінде БАӘ басым. Бұл ел үшін сапа бөлек расталмаған.")
+            with st.expander("Модельге берілген 10 белгі"):
+                table(pd.DataFrame(list(row.items()), columns=["Белгі", "Мән"]).astype({"Мән": str}))
         else:
-            st.markdown('<div class="scorecard"><div class="kicker">READY TO ANALYZE</div><h2>—</h2><p>Параметрлерді енгізіп, болжам жасау батырмасын басыңыз.</p></div>',unsafe_allow_html=True)
-            st.metric('Жіктеу шегі',f'{threshold:.4f}')
-        st.warning('Модель бағасы калибрленбеген, нақты ықтималдық емес. Тест Recall 6,03%: көптеген вирустық бейнелер анықталмайды.')
-elif page=='Деректерді талдау':
-    hero('03 / DATA INTELLIGENCE','Деректерді талдау','2025 жылғы қаңтар–мамыр · TikTok 5.6B деректер жиыны')
-    a,b,c=st.columns(3); a.metric('Бастапқы жазбалар','50 000'); b.metric('Бейнелер','46 961'); c.metric('Вирус шегі','100 000')
-    l,r=st.columns([1,1.6])
-    with l:
-        st.subheader('Жарияланым түрлері'); fig,ax=plt.subplots(figsize=(4,3.4),facecolor=PANEL); ax.pie([46961,3039],colors=[PURPLE,CYAN],startangle=90,wedgeprops={'width':.25,'edgecolor':PANEL}); ax.text(0,0,'50 000',ha='center',va='center',color=INK,fontsize=20,fontweight='bold'); show(fig); st.caption('Бейне: 46 961 · Фото: 3 039')
-        st.markdown('Дереккөз: [TikTok 5.6B](https://huggingface.co/datasets/datasocial/tiktok-5.6B-videos). Кемінде 90 күн бақыланған бейнелер таңдалды. Мақсат: бақылау сәтіндегі қаралым ≥ 100 000.')
-    with r:
-        st.subheader('Белгілердің маңыздылығы'); feature_chart(); st.caption('Permutation Importance · Себеп-салдар байланысын дәлелдемейді.')
-    st.dataframe(importance.round(4),hide_index=True)
-elif page=='Модельдерді салыстыру':
-    hero('04 / MODEL LAB','Модельдерді салыстыру','Валидация жиынында төрт тәсілдің нәтижесін салыстыру.')
-    a,b,c=st.columns(3); a.metric('AP көшбасшысы','LightGBM'); b.metric('ROC-AUC көшбасшысы','CatBoost'); c.metric('Негізгі метрика','AP')
-    l,r=st.columns(2)
-    with l: st.subheader('Average Precision'); ap_chart()
-    with r:
-        st.subheader('Recall және ROC-AUC'); fig,ax=chart_axes((7,3.4)); d=comparison; y=np.arange(len(d)); ax.barh(y-.17,d.Recall,height=.3,color=PINK,label='Recall'); ax.barh(y+.17,d['ROC-AUC'],height=.3,color=CYAN,label='ROC-AUC'); ax.set_yticks(y,d.Model); ax.invert_yaxis(); ax.set_xlim(0,1); ax.legend(facecolor=PANEL,labelcolor=INK,edgecolor='none'); show(fig)
-    st.dataframe(comparison.round(4),hide_index=True)
-    st.caption('LightGBM AP бойынша үздік; CatBoost ROC-AUC және Recall бойынша үздік.')
-    with st.expander('Жіктеу шегін оңтайландыру'): st.image(str(ROOT/'threshold_optimization.png'))
-elif page=='Модель нәтижелері':
-    hero('05 / EVALUATION','Тест нәтижелері','Тәуелсіз тест жиыны · LightGBM · Оңтайландырылған жіктеу шегі')
-    for start in (0,3):
-        cols=st.columns(3)
-        for col,key in zip(cols,metrics[start:start+3]): col.metric(key,f'{test.iloc[0][key]:.4f}')
-    l,r=st.columns([1.25,1])
-    with l:
-        st.subheader('Қателер матрицасы'); fig,ax=chart_axes((5,4)); cm=np.array([[6830,80],[109,7]]); ax.imshow(np.log1p(cm),cmap='Purples'); ax.set_xticks([0,1],['Not Viral','Viral']); ax.set_yticks([0,1],['Not Viral','Viral']); ax.set_xlabel('Болжанған класс'); ax.set_ylabel('Нақты класс'); ax.grid(False)
-        for i in range(2):
-            for j in range(2): ax.text(j,i,f'{cm[i,j]:,}',ha='center',va='center',fontsize=17,fontweight='bold',color='white' if cm[i,j]>1000 else '#201535')
-        show(fig); st.caption('Түс шкаласы: log(1 + count). Ұяшықтарда нақты сандар.')
-    with r:
-        st.subheader('Сирек класты анықтау'); st.metric('Анықталған вирус бейнелер','7 / 116'); st.metric('Өткізіп алған бейнелер','109'); st.warning('Жоғары Accuracy сирек класты жақсы анықтайды деген сөз емес.')
-else:
-    hero('06 / PROJECT','Жоба туралы','TikTok бейнелерінің вирустық әлеуетін метадеректер негізінде бағалау және үш ML алгоритмін салыстыру.')
-    a,b,c=st.columns(3); a.metric('Train','70%'); b.metric('Validation','15%'); c.metric('Test','15%')
-    st.write('Стратификацияланған кездейсоқ бөлу. Модель мен жіктеу шегі валидация нәтижесі бойынша таңдалды.')
-    st.subheader('Шектеулер'); st.markdown('''- Кластардың теңгерімсіздігі.
-- Географиялық іріктеу: БАӘ басым, шектеулі буферлік араластыру.
-- Бейненің визуалды және дыбыстық мазмұны зерттелмеген.
-- Бақылау мерзімі бірдей емес; нақты 90 күндік болжам емес.
-- Кездейсоқ бөлу болашақ трендтердегі сапаны растамайды.
-- Модель бағасы калибрленбеген, оқу прототипі.''')
-    st.subheader('Технологиялар'); st.write('Python · pandas · scikit-learn · CatBoost · LightGBM · Streamlit · Matplotlib')
-    st.markdown('[GitHub репозиторийі](https://github.com/enkh75/viral-ai-tiktok)')
+            st.write("Параметрлерді енгізіп, болжамды есептеңіз.")
+            st.metric("Жіктеу шегі", f"{threshold:.4f}")
+        st.caption("LightGBM бағасы калибрленбеген. Бастапқы тестте модель вирустық бейнелердің 6,03%-ын тапты.")
+
+
+def dataset():
+    hero("VIRAL-50K", "2025 жылғы қаңтар–мамырдағы жарияланым метадеректерінің зерттеу іріктемесі.")
+    st.markdown(f"[Hugging Face · datasocial/tiktok-5.6B-videos]({SOURCE_URL}) · CC BY-NC 4.0")
+    cards([("Бастапқы жазба", "50 000"), ("Дерек бағаны", "31"), ("Үлгіге жарамды бейне", "46 838")])
+    st.subheader("Іріктеу және тазалау")
+    table(pd.DataFrame([
+        ("Айына 10 000 жазба, ағындық араластыру", 50000),
+        ("Фотоны алып тастау, қайталауды және мәндерді тексеру", 46961),
+        ("Статистика кемінде 90 күннен кейін жаңарған", 46838),
+    ], columns=["Кезең", "Саны"]))
+    st.write("Viral (1) — статистика жаңарған сәтте кемінде 100 000 қаралым. "
+             "Not Viral (0) — 100 000-нан аз қаралым. Бақылау ұзақтығы әр бейнеде әртүрлі.")
+    charts.bars(pd.DataFrame({"Класс": ["Not Viral (0)", "Viral (1)"], "Саны": [46062, 776]}),
+                "Класс", "Саны", height=110)
+    st.caption("Оң класс үлесі · 1,657% (776 / 46 838)")
+    st.subheader("VIRAL-50K-дан нақты мысалдар")
+    path = RESULTS / "viral50k_examples.csv"
+    if path.exists():
+        table(pd.read_csv(path))
+        st.download_button("Мысалдарды CSV түрінде жүктеу", path.read_bytes(),
+                           file_name=path.name, mime="text/csv")
+    else:
+        st.info("Қайта алынған деректер мысалдарының файлы бұл іске қосылымда жоқ.")
+    with st.expander("Дереккөздің 31 бағаны"):
+        table(pd.DataFrame([(column, dtype) for dtype, columns in SCHEMA.items()
+                            for column in columns.split()], columns=["Баған", "Түрі"]))
+    with st.expander("Бастапқы 10 белгі және 9 жаңа белгі"):
+        table(pd.DataFrame([(name, desc, "Санаттық" if name in CATEGORICAL else "Сандық",
+                             "Бастапқы" if name in BASE_FEATURES else "E3")
+                            for name, desc in FEATURES.items()],
+                           columns=["Белгі", "Мағынасы", "Түрі", "Кезеңі"]))
+    data = research_results("dataset")
+    if data and "expansion" in data:
+        expansion = data["expansion"]
+        st.subheader("Кеңейту пилоты")
+        st.write(f"Айлық файлдардың әр бөлігінен {expansion['source']['raw_rows']:,} жарияланым "
+                 f"алынып, тазалаудан кейін {expansion['n']:,} бейне қалды. "
+                 "Географияның өлшемдері «Деректерді талдау» бөлімінде берілген.")
+
+
+def analysis_page():
+    hero("Деректерді талдау", "Класс теңгерімсіздігін, географиялық шоғырлануды және белгілердің үлесін қарау.")
+    left, right = st.columns(2)
+    with left:
+        st.subheader("Бастапқы жарияланым түрлері")
+        charts.bars(pd.DataFrame({"Түрі": ["Бейне", "Фото"], "Жарияланым": [46961, 3039]}),
+                    "Түрі", "Жарияланым", height=140)
+        st.caption("VIRAL-50K · 50 000 жарияланым")
+    with right:
+        st.subheader("Географиялық шоғырлану")
+        st.metric("БАӘ · 90 күн сүзгісіне дейін", "96,98%")
+        st.caption("45 541 / 46 961 бейне · дереккөздегі AE коды")
+    data = research_results("dataset")
+    if data:
+        summary = data["legacy"]
+        histogram = summary["view_histogram"]
+        frame = pd.DataFrame({"Төменгі шек": histogram["edges"][:-1],
+                              "Жоғарғы шек": histogram["edges"][1:], "Бейне": histogram["counts"]})
+        st.subheader("Қаралымдар үлестірімі")
+        st.altair_chart(alt.Chart(frame).mark_bar().encode(
+            x=alt.X("Төменгі шек:Q", title="log₁₀(қаралым + 1)"),
+            x2="Жоғарғы шек:Q", y="Бейне:Q", tooltip=list(frame.columns)
+        ).properties(height=220), width="stretch")
+        st.caption(f"Медиана · {summary['median_views']:,.0f} қаралым · 90 күн сүзгісінен кейін")
+        if "expansion" in data:
+            st.subheader("География · бастапқы және кеңейтілген іріктеме")
+            items = [("VIRAL-50K", summary), ("Кеңейту пилоты", data["expansion"])]
+            table(pd.DataFrame([{
+                "Іріктеме": name, "Бейне": item["n"],
+                "Екі әріптік ел коды": item["country"]["two_letter_codes"],
+                "Ең жиі код": item["country"]["leading_country"],
+                "Ең жиі код үлесі": f"{item['country']['leading_share']:.1%}",
+                "Коды белгісіз": item["country"]["unknown"],
+            } for name, item in items]))
+            top = list(dict.fromkeys(country for _, item in items
+                       for country in list(item["country"]["counts"])[:6]))
+            rows = [(country, name, count / item["n"]) for name, item in items
+                    for country, count in item["country"]["counts"].items() if country in top]
+            charts.bars(pd.DataFrame(rows, columns=["Ел", "Іріктеме", "Үлес"]),
+                        "Ел", "Үлес", series="Іріктеме:N", height=235)
+            st.caption("Дереккөздегі екі әріптік кодтар саналады. Пилот E0–E10 оқыту мен бағалауға енгізілген жоқ.")
+    st.subheader("Белгілердің маңыздылығы")
+    importance = legacy_table("feature_importance.csv")
+    shown = importance.assign(Белгі=importance["Feature"].map(FEATURES)).rename(columns={"Importance": "AP өзгерісі"})
+    charts.bars(shown, "Белгі", "AP өзгерісі", height=310)
+    st.caption("Permutation importance · бастапқы LightGBM, валидация. Белгіні араластырғандағы AP өзгерісі.")
+    with st.expander("Маңыздылық мәндері"):
+        table(importance.round(4))
+    archive("Бастапқы белгілердің маңыздылығы")
+
+
+def methodology():
+    hero("ML әдістемесі", "Метадеректерден бинарлық классификацияға дейінгі зерттеу тәртібі.")
+    for start in range(0, len(METHODS), 2):
+        for col, (method, reason) in zip(st.columns(2), list(METHODS.items())[start:start + 2]):
+            with col, st.container(border=True):
+                st.subheader(method)
+                st.write(reason)
+    st.subheader("Оқыту және бағалау")
+    cards([("Train · 70%", "32 786"), ("Validation · 15%", "7 026"), ("Бастапқы Test · 15%", "7 026")])
+    st.markdown("""
+- Кіріс белгілері жариялау кезіндегі метадеректерден құрылады. Қаралым, реакциялар, бейне идентификаторы және бақылау ұзақтығы X құрамынан алынып тасталды.
+- Үш қатпарлы стратификацияланған кросс-валидация тек Train ішінде орындалады. Масштабтау, санаттарды кодтау, TF-IDF сөздігі және теңгерімдеу әр оқыту қатпарында құрылады.
+- Параметрлер CV AP арқылы, финалдық кандидат Validation AP арқылы таңдалады. Классификация шегі Validation F1 арқылы бекітіледі.
+- E10 — жариялау айы бойынша бөлінген ретроспективті тексеріс. Екі модель бірдей бейнелерді бағалайды. LightGBM бастапқы шегін, зерттеу кандидаты валидацияда бекітілген шегін пайдаланады.
+""")
+
+
+def experiments():
+    hero("Эксперименттер", "Бастапқы тәсілдер, теңгерімдеу, жаңа белгілер және уақыттық тексеріс.")
+    results = research_results("validation") or []
+    trials = research_results("cv_trials") or []
+    holdout = research_results("e10")
+    summary = []
+    for eid, (label, _) in EXPERIMENTS.items():
+        rows = [row for row in results if row["eid"] == eid]
+        failed = [row for row in trials if row["eid"] == eid and row["status"] == "failed"]
+        ap = max((row["AP"] for row in rows), default=None)
+        if eid == "E10" and holdout:
+            state, ap = "Аяқталды · Test", holdout["candidate"]["AP"]
+        elif rows or eid == "E0":
+            state = "Аяқталды · Validation"
+            if ap is None:
+                ap = float(legacy_table("model_comparison.csv")["AP"].max())
+        else:
+            state = "Қате" if failed else "Нәтиже әлі тіркелмеген"
+        summary.append((eid, label, state, ap))
+    table(pd.DataFrame(summary, columns=["ID", "Тәжірибе", "Күйі", "Үздік AP"]).round(4))
+    eid = st.selectbox("Тәжірибені ашу", list(EXPERIMENTS),
+                       format_func=lambda value: f"{value} · {EXPERIMENTS[value][0]}")
+    st.write(EXPERIMENTS[eid][1])
+    selected = [row for row in results if row["eid"] == eid]
+    if selected:
+        frame = pd.DataFrame(selected).rename(columns={"name": "Нұсқа", "cv_ap": "CV AP"})
+        charts.bars(frame, "Нұсқа", "AP", height=max(105, 42 * len(frame)))
+        table(frame[["Нұсқа", "CV AP", *METRICS, "Threshold"]].round(4))
+        with st.expander("Сыналған параметрлер мен қатпар нәтижелері"):
+            st.json([row for row in trials if row["eid"] == eid], expanded=False)
+    elif eid == "E10" and holdout:
+        show_holdout_table(holdout)
+    st.markdown(f"[Зерттеу коды мен журналы]({GITHUB_URL}/tree/codex/viral-ai-research-dashboard/research)")
+
+
+def tuning():
+    hero("Fine-tuning", "LightGBM, CatBoost және Logistic Regression гиперпараметрлерін CV AP арқылы таңдау.")
+    results = research_results("validation") or []
+    records = research_results("cv_trials") or []
+    st.write("Үш оқыту қатпары · stratified · seed 42. Әр параметр комбинациясы үшін AP орташа мәні және "
+             "қатпараралық стандартты ауытқуы сақталады.")
+    algorithm = st.selectbox("Алгоритм", ["LightGBM", "CatBoost", "Logistic Regression"])
+    eid = dict(zip(["LightGBM", "CatBoost", "Logistic Regression"], ["E5", "E6", "E7"]))[algorithm]
+    trials = [row for row in records if row["eid"] == eid]
+    if trials:
+        frame = pd.DataFrame([{"Нұсқа": t["name"], "CV AP": t.get("cv_ap"), "CV σ": t.get("cv_sd"),
+                               "Күйі": "Аяқталды" if t["status"] == "complete" else "Қате",
+                               "Параметрлер": json.dumps(t["params"], ensure_ascii=False)}
+                              for t in trials]).sort_values("CV AP", ascending=False)
+        successful = frame.dropna(subset=["CV AP"])
+        if not successful.empty:
+            charts.bars(successful, "Нұсқа", "CV AP", height=max(155, 31 * len(frame)))
+        table(frame.round(4))
+        for record in (r for r in results if r["eid"] == eid):
+            st.write(f"Таңдалған нұсқаның Validation AP мәні · **{record['AP']:.4f}**")
+            st.json(record["configuration"]["params"], expanded=True)
+    else:
+        st.info("Тәжірибе нәтижелерінің файлы бұл іске қосылымда жоқ.")
+    archive("Жіктеу шегін оңтайландыру")
+
+
+def comparison():
+    hero("Модельдерді салыстыру", "Бастапқы валидация рейтингі және E0–E9 тәжірибелерінің қорытындысы.")
+    first = legacy_table("model_comparison.csv").rename(columns={"Model": "Модель"})
+    cards([("E0 AP үздігі", "LightGBM"), ("E0 ROC-AUC үздігі", "CatBoost"), ("Іріктеу метрикасы", "AP")])
+    a, b = st.columns(2)
+    with a:
+        st.subheader("Average Precision")
+        charts.bars(first, "Модель", "AP", height=190)
+    with b:
+        st.subheader("Recall және ROC-AUC")
+        long = first.melt(id_vars="Модель", value_vars=["Recall", "ROC-AUC"],
+                          var_name="Метрика", value_name="Мән")
+        charts.bars(long, "Модель", "Мән", series="Метрика:N", height=190)
+    table(first.round(4))
+    st.caption("Бастапқы Validation метрикалары модельдердің бастапқы жіктеу шектерімен есептелген.")
+    archive("Бастапқы модельдерді салыстыру")
+    archive("Жіктеу шегін оңтайландыру")
+    validation = research_results("validation")
+    if validation:
+        st.subheader("E0–E9 · ортақ Validation")
+        frame = pd.DataFrame(validation).rename(columns={"name": "Нұсқа", "eid": "ID", "cv_ap": "CV AP"})
+        table(frame[["ID", "Нұсқа", "CV AP", *METRICS, "Threshold"]].sort_values("AP", ascending=False).round(4))
+
+
+def show_holdout_table(report):
+    frame = pd.DataFrame([report["baseline"], report["candidate"]]).rename(columns={"name": "Модель"})
+    table(frame[["Модель", *METRICS, "Threshold", "TN", "FP", "FN", "TP"]].round(4))
+
+
+def results_page():
+    hero("Модель нәтижелері", "Бастапқы LightGBM тесті және кейінгі айлардағы тәуелсіз салыстыру.")
+    report = research_results("e10")
+    if report:
+        st.subheader("E10 · 2025 жылғы қыркүйек–қараша")
+        cards([("Тест бейнелері", f"{report['n']:,}"), ("Viral үлесі", f"{report['positive_fraction']:.2%}"),
+               ("AP айырмасы (кандидат − бастапқы)", f"{report['ap_difference']:+.4f}")])
+        show_holdout_table(report)
+        a, b = st.columns(2)
+        with a:
+            st.subheader("Precision–Recall")
+            charts.curve_view(report, "pr")
+        with b:
+            st.subheader("ROC")
+            charts.curve_view(report, "roc")
+        for col, key in zip(st.columns(2), ["baseline", "candidate"]):
+            with col:
+                st.subheader(report[key]["name"])
+                charts.confusion(report[key], key)
+        lower, upper = report["ap_difference_interval"]["percentiles"]
+        st.caption(f"AP айырмасының 95% жұптық bootstrap аралығы [{lower:+.4f}; {upper:+.4f}]. "
+                   "Қайта іріктеу айлар бойынша, Parquet топтары деңгейінде орындалды.")
+        st.divider()
+    st.subheader("Бастапқы Test · 7 026 бейне")
+    original = legacy_table("test_results.csv").iloc[0]
+    for step in (0, 3):
+        cards([(name, f"{original[name]:.4f}") for name in METRICS[step:step + 3]])
+    a, b = st.columns([1.3, 1])
+    with a:
+        charts.confusion(LEGACY_CM, "legacy")
+    with b:
+        st.metric("Дұрыс анықталған Viral", "7 / 116")
+        st.metric("Өткізілген Viral", "109")
+        st.caption("Жіктеу шегі · 0,7303")
+    archive("Бастапқы қателер матрицасы")
+
+
+def metrics_page():
+    hero("Метрикалар", "Формулалар, мағынасы және қателер матрицасынан есептелген нақты мәндер.")
+    measures = [
+        ("Accuracy", r"\frac{TP+TN}{TP+TN+FP+FN}", "Барлық дұрыс болжамдардың үлесі.",
+         "6 837 / 7 026 = 0,9731"),
+        ("Precision", r"\frac{TP}{TP+FP}", "Viral деп болжанғандардың ішіндегі нақты Viral үлесі.",
+         "7 / 87 = 0,0805"),
+        ("Recall", r"\frac{TP}{TP+FN}", "Нақты Viral бейнелерінің ішіндегі модель тапқан үлес.",
+         "7 / 116 = 0,0603"),
+        ("F1-score", r"\frac{2TP}{2TP+FP+FN}", "Precision мен Recall гармониялық ортасы.",
+         "14 / 203 = 0,0690"),
+        ("ROC-AUC", r"\int_0^1 \mathrm{TPR}(\mathrm{FPR})\,d\mathrm{FPR}",
+         "Оң мысалдың бағасы теріс мысалдан жоғары тұруын өлшейді.", "Бастапқы Test · 0,6119"),
+        ("Average Precision", r"\sum_n (R_n-R_{n-1})P_n",
+         "Recall қадамдарымен өлшенген Precision. Сирек класқа арналған негізгі рангілеу метрикасы.",
+         "Бастапқы Test · 0,0359"),
+    ]
+    for start in range(0, len(measures), 2):
+        for col, (name, formula, desc, calculation) in zip(st.columns(2), measures[start:start + 2]):
+            with col, st.container(border=True):
+                st.subheader(name)
+                st.latex(formula)
+                st.write(desc)
+                st.markdown(f"**{calculation}**")
+    st.caption("Бастапқы Test: TN = 6830, FP = 80, FN = 109, TP = 7. Бастапқы AP және ROC-AUC "
+               "сақталған тест нәтижесінен алынды. Екеуін есептеуге барлық модель бағалары қажет.")
+    report = research_results("e10")
+    if report:
+        st.subheader("E10 · модель бағаларынан нақты есеп")
+        for key in ["baseline", "candidate"]:
+            item = report[key]
+            pairs = (item["TP"] + item["FN"]) * (item["TN"] + item["FP"])
+            st.write(f"**{item['name']}** · Σ ΔRecall × Precision = {item['ap_sum']:.6f}. "
+                     f"ROC-AUC = {item['auc_pair_credit']:,.1f} / {pairs:,} = {item['ROC-AUC']:.6f}. "
+                     "Тең бағалы жұп жартылай есептеледі.")
+
+
+def conclusion():
+    hero("Қорытынды", "Зерттеу міндеттерінің орындалуы және нәтижені қолдану шектері.")
+    st.markdown("""
+1. **Іріктеу және тазалау.** 50 000 жарияланымның 46 838 бейнесі модельге жарады. 776 бейне Viral класына кірді.
+2. **Салыстыру.** Бастапқы Validation AP бойынша LightGBM үздік болды (0,0732). Бастапқы Test AP — 0,0359, Recall — 0,0603.
+3. **Жетілдіру.** Теңгерімдеу, 9 қосымша белгі, мәтіндік векторлау және параметр іздеу нәтижелері «Эксперименттер» бөлімінде көрсетілген.
+4. **Тәуелсіз бағалау.** Бастапқы модель мен кандидат E10-ның бірдей бейнелерінде тексерілді.
+5. **Веб-қолжетімділік.** Метадеректерді енгізу, болжам және графиктер қазақ тіліндегі панельге біріктірілді.
+""")
+    report = research_results("e10")
+    if report:
+        st.write(f"E10-да {report['candidate']['eid']} кандидатының AP мәні **{report['candidate']['AP']:.4f}**, "
+                 f"бастапқы LightGBM AP мәні **{report['baseline']['AP']:.4f}** болды. "
+                 f"AP айырмасы **{report['ap_difference']:+.4f}**. "
+                 "Болжам формасы сақталған бастапқы LightGBM моделін пайдаланады.")
+    st.subheader("Зерттеу шектеулері")
+    st.markdown("""
+- Сирек класс және айлар бойынша өзгеретін база модель сапасына әсер етеді.
+- Бастапқы деректерде БАӘ басым. Кейінгі іріктеменің құрамы басқа, сондықтан AP сол іріктемеге қатысты түсіндіріледі.
+- Қаралым әр бейнеде әр мерзімде тіркелген. E10 — жариялау айлары бойынша ретроспективті тексеріс; Train мақсатты кластарының бір бөлігі тест бейнелері жарияланғаннан кейін тіркелген қаралым статистикасымен анықталған.
+- Видеоны, дыбысты және автор аудиториясын модель талдамайды. Модель бағасы калибрленбеген.
+- Келесі зерттеу бағыттары — ел/ай топтары бойынша тұрақтылықты қайталап бағалау, бекітілген бақылау терезесі және калибрлеу.
+""")
+    with st.expander("Жоба туралы"):
+        st.write("Python · pandas · scikit-learn · CatBoost · LightGBM · XGBoost · Streamlit · Altair")
+        st.markdown(f"[VIRAL AI GitHub репозиторийі]({GITHUB_URL})")
+
+
+def main():
+    st.set_page_config(page_title="VIRAL AI", page_icon="◈", layout="wide", initial_sidebar_state="auto")
+    st.html(ROOT / "dashboard" / "style.css")
+    st.sidebar.html('<div class="va-brand"><span class="va-mark" aria-hidden="true">↗</span>'
+                    '<div><strong>VIRAL AI</strong><small>TikTok зертханасы</small></div></div>')
+    page = st.sidebar.radio("Бөлімдер", PAGES, key="page")
+    st.sidebar.divider()
+    st.sidebar.caption("Көрініс · ⋮ → Theme → System / Dark / Light")
+    pages = (home, prediction, dataset, analysis_page, methodology, experiments, tuning,
+             comparison, results_page, metrics_page, conclusion)
+    pages[PAGES.index(page)]()
+
+
+if __name__ == "__main__":
+    main()

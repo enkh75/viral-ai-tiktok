@@ -1,0 +1,93 @@
+.stApp {
+  background-image: radial-gradient(ellipse at 88% 4%, rgba(71, 140, 246, .15), transparent 34%),
+    radial-gradient(ellipse at 3% 40%, rgba(124, 79, 241, .13), transparent 49%);
+}
+[data-testid="stHeader"] { background: transparent; }
+[data-testid="stMainBlockContainer"] { max-width: 1260px; padding-top: 3.7rem; padding-bottom: 4rem; }
+[data-testid="stSidebar"] {
+  background-image: linear-gradient(150deg, rgba(122, 80, 238, .13), transparent 45%);
+  border-right: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+[data-testid="stSidebar"] [role="radiogroup"] { gap: 3px; }
+[data-testid="stSidebar"] [role="radiogroup"] label {
+  min-height: 39px; padding: .32rem .58rem; width: 100%; margin: 0;
+  border-radius: 9px; border: 1px solid transparent;
+}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
+  background: linear-gradient(100deg, rgba(121, 82, 229, .22), rgba(54, 152, 229, .13));
+  border-color: rgba(123, 91, 228, .5);
+}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover {
+  background-color: rgba(117, 90, 235, .10);
+}
+.va-brand { display: flex; gap: .7rem; align-items: center; margin: .25rem 0 .65rem; }
+.va-mark {
+  background: linear-gradient(145deg, #157bc2, #643bd9 65%, #8a4dd6);
+  border-radius: 12px; color: white; width: 42px; height: 42px; flex: 0 0 42px;
+  display: grid; place-items: center; font-size: 1.4rem;
+  box-shadow: 0 4px 18px rgba(110, 75, 225, .33);
+}
+.va-brand strong { display: block; letter-spacing: .04em; font-size: 1.2rem; }
+.va-brand small { display: block; font-size: .72rem; opacity: .8; }
+.va-hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  background: linear-gradient(118deg, rgba(109, 66, 232, .19), rgba(83, 82, 215, .12) 50%,
+    rgba(30, 156, 225, .19));
+  border: 1px solid rgba(128, 106, 211, .43);
+  border-radius: 23px; padding: clamp(1.35rem, 4.5vw, 3.15rem);
+  box-shadow: 0 10px 38px rgba(83, 49, 155, .10);
+}
+.va-hero:after {
+  content: ""; z-index: -1; position: absolute; top: -7rem; right: -5rem;
+  width: 24rem; height: 24rem; border-radius: 50%;
+  border: 1px solid rgba(117, 119, 229, .30);
+  box-shadow: 0 0 0 1.9rem rgba(111, 119, 226, .11),
+    0 0 0 4.1rem rgba(84, 137, 230, .08), 0 0 0 6.4rem rgba(82, 132, 226, .05);
+}
+.va-hero h1 {
+  font-size: clamp(1.85rem, 4.2vw, 3.35rem);
+  letter-spacing: -.048em; line-height: 1.10; margin: .55rem 0 .8rem;
+  max-width: 19ch; padding: 0;
+}
+.va-hero p { margin: 0; max-width: 60ch; font-size: 1rem; opacity: .9; line-height: 1.63; }
+.va-hero .va-kicker { font-size: .76rem; letter-spacing: .135em; font-weight: 750; text-transform: uppercase; }
+.va-hero .va-authors { margin-top: 1.25rem; font-size: .88rem; opacity: 1; }
+[data-testid="stMetric"] {
+  border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  border-radius: 15px; padding: .8rem 1rem;
+  background: linear-gradient(145deg, rgba(118, 90, 225, .10), rgba(31, 152, 222, .05));
+  height: 100%;
+}
+[data-testid="stMetricLabel"] p { white-space: normal; overflow-wrap: anywhere; }
+[data-testid="stMetricValue"] { letter-spacing: -.035em; }
+[data-testid="stVerticalBlockBorderWrapper"], [data-testid="stForm"] {
+  border-radius: 17px;
+}
+[data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primaryFormSubmit"] {
+  border-color: transparent; color: #fff;
+  background: linear-gradient(110deg, #7040d1, #5553c7 57%, #1376ae);
+  min-height: 44px; box-shadow: 0 4px 16px rgba(105, 72, 213, .22);
+}
+[data-testid="stBaseButton-primary"]:hover, [data-testid="stBaseButton-primaryFormSubmit"]:hover {
+  filter: brightness(1.13); color: #fff;
+}
+.va-track { height: 14px; border-radius: 99px; position: relative; margin: 1.3rem 0 .5rem;
+  background: color-mix(in srgb, currentColor 13%, transparent); }
+.va-track span { display: block; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, #7246e4, #1b9cd0); }
+.va-track i { position: absolute; top: -5px; height: 24px; width: 2px; background: currentColor; }
+.va-scale { display: flex; justify-content: space-between; font-size: .76rem; opacity: .85; }
+@media (max-width: 640px) {
+  [data-testid="stMainBlockContainer"] { padding: 3.45rem 1rem 2rem; }
+  .va-hero { border-radius: 17px; }
+  .va-hero:after { opacity: .55; }
+  .st-key-home_metrics [data-testid="stHorizontalBlock"] {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem;
+  }
+  .st-key-home_metrics [data-testid="stColumn"] { width: 100%; min-width: 0; }
+  .st-key-home_metrics [data-testid="stMetric"] { padding: .55rem .5rem; }
+  .st-key-home_metrics [data-testid="stMetricLabel"] { align-items: start; min-height: 2.3rem; }
+  .st-key-home_metrics [data-testid="stMetricLabel"] p { font-size: .73rem; line-height: 1.35; }
+  .st-key-home_metrics [data-testid="stMetricValue"] { font-size: clamp(1.15rem, 5vw, 1.65rem); }
+  [data-testid="stSidebar"] [role="radiogroup"] label { min-height: 44px; }
+}
