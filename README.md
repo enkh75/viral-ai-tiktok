@@ -21,6 +21,7 @@ LightGBM validation AP 0.0732, test AP 0.0359, test ROC-AUC 0.6119, F1 0.0690, R
 
 ## Зерттеу тармағы
 
+- [Қорғауға арналған Google Colab блокноты · E0–E10](VIRAL_AI_E0_E10_Colab.ipynb)
 - [Техникалық тапсырма және өзгерістер журналы](MASTER_DOCUMENT.md)
 - [E0–E10 зерттеу журналы](research/ЖУРНАЛ.md)
 - [Қорғауға арналған құрылым](research/ҚОРҒАУ.md)
