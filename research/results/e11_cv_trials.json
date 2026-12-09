@@ -1,0 +1,130 @@
+[
+  {
+    "eid": "E11",
+    "name": "LightGBM · VIRAL-160K",
+    "family": "lgbm",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {},
+    "status": "complete",
+    "fold_ap": [
+      0.03635801601131571,
+      0.03443792197621675,
+      0.03141891538090755
+    ],
+    "cv_ap": 0.03407161778948,
+    "cv_sd": 0.00203294742139588
+  },
+  {
+    "eid": "E11",
+    "name": "LightGBM + SMOTENC · VIRAL-160K",
+    "family": "lgbm",
+    "advanced": false,
+    "text": false,
+    "sampler": "smotenc",
+    "params": {},
+    "status": "complete",
+    "fold_ap": [
+      0.04355545572559491,
+      0.04808366473433714,
+      0.054888171772482355
+    ],
+    "cv_ap": 0.04884243074413813,
+    "cv_sd": 0.004657567866248581
+  },
+  {
+    "eid": "E11",
+    "name": "Dummy Classifier · VIRAL-160K",
+    "family": "dummy",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {},
+    "status": "complete",
+    "fold_ap": [
+      0.014350244292167287,
+      0.014319955749492963,
+      0.014319955749492963
+    ],
+    "cv_ap": 0.014330051930384405,
+    "cv_sd": 1.4278155944848288e-05
+  },
+  {
+    "eid": "E11",
+    "name": "Logistic Regression · VIRAL-160K",
+    "family": "lr",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "C": 0.01,
+      "penalty": "l2",
+      "solver": "liblinear"
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.03292079211938056,
+      0.03332198394971128,
+      0.03296903069365362
+    ],
+    "cv_ap": 0.03307060225424849,
+    "cv_sd": 0.000178841284611592
+  },
+  {
+    "eid": "E11",
+    "name": "CatBoost · VIRAL-160K",
+    "family": "cat",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "depth": 5,
+      "iterations": 250,
+      "learning_rate": 0.04,
+      "l2_leaf_reg": 5
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.04138397586759557,
+      0.03977432476782915,
+      0.04414938644682041
+    ],
+    "cv_ap": 0.04176922902741504,
+    "cv_sd": 0.0018067662035817168
+  },
+  {
+    "eid": "E11",
+    "name": "Random Forest · VIRAL-160K",
+    "family": "rf",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {},
+    "status": "complete",
+    "fold_ap": [
+      0.042784145506007884,
+      0.040654181934061416,
+      0.044393094085377595
+    ],
+    "cv_ap": 0.04261047384181563,
+    "cv_sd": 0.001531336541287256
+  },
+  {
+    "eid": "E11",
+    "name": "XGBoost · VIRAL-160K",
+    "family": "xgb",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {},
+    "status": "complete",
+    "fold_ap": [
+      0.03954468026409342,
+      0.04489342399753561,
+      0.04071039825729791
+    ],
+    "cv_ap": 0.041716167506308986,
+    "cv_sd": 0.002296510935920184
+  }
+]

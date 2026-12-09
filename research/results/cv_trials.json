@@ -1,0 +1,623 @@
+[
+  {
+    "eid": "E0",
+    "name": "Dummy Classifier",
+    "family": "dummy",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {},
+    "status": "complete",
+    "fold_ap": [
+      0.016561442034952877,
+      0.016561442034952877,
+      0.016562957540263542
+    ],
+    "cv_ap": 0.016561947203389767,
+    "cv_sd": 7.144160547304783e-07
+  },
+  {
+    "eid": "E0",
+    "name": "Logistic Regression",
+    "family": "lr",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {},
+    "status": "complete",
+    "fold_ap": [
+      0.04113973920766803,
+      0.040532835645365826,
+      0.040897868869644825
+    ],
+    "cv_ap": 0.040856814574226234,
+    "cv_sd": 0.00024946218800052557
+  },
+  {
+    "eid": "E0",
+    "name": "CatBoost",
+    "family": "cat",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "iterations": 56
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.0546743348437255,
+      0.04822893229329127,
+      0.05421483870124172
+    ],
+    "cv_ap": 0.052372701946086155,
+    "cv_sd": 0.002936086326819802
+  },
+  {
+    "eid": "E0",
+    "name": "LightGBM",
+    "family": "lgbm",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {},
+    "status": "complete",
+    "fold_ap": [
+      0.04398802018338526,
+      0.04438423172823664,
+      0.0368378192388135
+    ],
+    "cv_ap": 0.041736690383478464,
+    "cv_sd": 0.003467799471912188
+  },
+  {
+    "eid": "E1",
+    "name": "LightGBM + Random Oversampling",
+    "family": "lgbm",
+    "advanced": false,
+    "text": false,
+    "sampler": "random",
+    "params": {},
+    "status": "complete",
+    "fold_ap": [
+      0.04828241919216859,
+      0.047024567267023414,
+      0.03734464522899367
+    ],
+    "cv_ap": 0.04421721056272856,
+    "cv_sd": 0.0048866937402323295
+  },
+  {
+    "eid": "E2",
+    "name": "LightGBM + SMOTENC",
+    "family": "lgbm",
+    "advanced": false,
+    "text": false,
+    "sampler": "smotenc",
+    "params": {},
+    "status": "complete",
+    "fold_ap": [
+      0.061638438970817,
+      0.059695655261319924,
+      0.06450997141982272
+    ],
+    "cv_ap": 0.06194802188398655,
+    "cv_sd": 0.0019775896445926593
+  },
+  {
+    "eid": "E3",
+    "name": "LightGBM + 9 жаңа белгі",
+    "family": "lgbm",
+    "advanced": true,
+    "text": false,
+    "sampler": "",
+    "params": {},
+    "status": "complete",
+    "fold_ap": [
+      0.06259533709651874,
+      0.040849933721725545,
+      0.03203276009104911
+    ],
+    "cv_ap": 0.04515934363643113,
+    "cv_sd": 0.012843832207549718
+  },
+  {
+    "eid": "E4",
+    "name": "LightGBM + TF-IDF",
+    "family": "lgbm",
+    "advanced": false,
+    "text": true,
+    "sampler": "",
+    "params": {},
+    "status": "complete",
+    "fold_ap": [
+      0.05187274472768226,
+      0.0734789478607807,
+      0.04254836272245509
+    ],
+    "cv_ap": 0.055966685103639356,
+    "cv_sd": 0.012954935612890841
+  },
+  {
+    "eid": "E5",
+    "name": "LightGBM · 7 / 200 / 80",
+    "family": "lgbm",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "num_leaves": 7,
+      "n_estimators": 200,
+      "min_child_samples": 80,
+      "learning_rate": 0.05,
+      "reg_lambda": 1
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.06882098543526319,
+      0.07712212279014155,
+      0.05199778579277826
+    ],
+    "cv_ap": 0.06598029800606099,
+    "cv_sd": 0.010451800680332232
+  },
+  {
+    "eid": "E5",
+    "name": "LightGBM · 15 / 300 / 60",
+    "family": "lgbm",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "num_leaves": 15,
+      "n_estimators": 300,
+      "min_child_samples": 60,
+      "learning_rate": 0.03,
+      "reg_lambda": 2
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.06309737025625749,
+      0.06357798988751942,
+      0.05838201530396684
+    ],
+    "cv_ap": 0.061685791815914576,
+    "cv_sd": 0.0023443482730689117
+  },
+  {
+    "eid": "E5",
+    "name": "LightGBM · 31 / 250 / 50",
+    "family": "lgbm",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "num_leaves": 31,
+      "n_estimators": 250,
+      "min_child_samples": 50,
+      "learning_rate": 0.03,
+      "reg_lambda": 2
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.05243674476971122,
+      0.07015453933597646,
+      0.05837510510117686
+    ],
+    "cv_ap": 0.06032212973562151,
+    "cv_sd": 0.007363117083067707
+  },
+  {
+    "eid": "E5",
+    "name": "LightGBM · 15 / 500 / 30",
+    "family": "lgbm",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "num_leaves": 15,
+      "n_estimators": 500,
+      "min_child_samples": 30,
+      "learning_rate": 0.05,
+      "reg_lambda": 1
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.04776465213773815,
+      0.05234023773451033,
+      0.03646508396982447
+    ],
+    "cv_ap": 0.045523324614024314,
+    "cv_sd": 0.006671970651640227
+  },
+  {
+    "eid": "E5",
+    "name": "LightGBM · 7 / 350 / 120",
+    "family": "lgbm",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "num_leaves": 7,
+      "n_estimators": 350,
+      "min_child_samples": 120,
+      "learning_rate": 0.03,
+      "reg_lambda": 5
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.06989481829153922,
+      0.07828691818110423,
+      0.048867568068088625
+    ],
+    "cv_ap": 0.06568310151357735,
+    "cv_sd": 0.012374125125475116
+  },
+  {
+    "eid": "E5",
+    "name": "LightGBM · 31 / 500 / 30",
+    "family": "lgbm",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "num_leaves": 31,
+      "n_estimators": 500,
+      "min_child_samples": 30,
+      "learning_rate": 0.05,
+      "reg_lambda": 5
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.054908866840284606,
+      0.04655116826548911,
+      0.044625028288195714
+    ],
+    "cv_ap": 0.048695021131323145,
+    "cv_sd": 0.004463661626521142
+  },
+  {
+    "eid": "E6",
+    "name": "CatBoost · 4 / 150 / 3",
+    "family": "cat",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "depth": 4,
+      "iterations": 150,
+      "learning_rate": 0.04,
+      "l2_leaf_reg": 3
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.05519251259779168,
+      0.05791366949727165,
+      0.058481604132944724
+    ],
+    "cv_ap": 0.05719592874266935,
+    "cv_sd": 0.0014354777659410477
+  },
+  {
+    "eid": "E6",
+    "name": "CatBoost · 5 / 250 / 5",
+    "family": "cat",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "depth": 5,
+      "iterations": 250,
+      "learning_rate": 0.04,
+      "l2_leaf_reg": 5
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.05854999267149745,
+      0.06732569165969714,
+      0.0616812965613646
+    ],
+    "cv_ap": 0.06251899363085306,
+    "cv_sd": 0.0036313014625654005
+  },
+  {
+    "eid": "E6",
+    "name": "CatBoost · 6 / 200 / 7",
+    "family": "cat",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "depth": 6,
+      "iterations": 200,
+      "learning_rate": 0.03,
+      "l2_leaf_reg": 7
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.05848381692171832,
+      0.06454113502007748,
+      0.05879669074726433
+    ],
+    "cv_ap": 0.060607214229686714,
+    "cv_sd": 0.0027846330813327993
+  },
+  {
+    "eid": "E6",
+    "name": "CatBoost · 7 / 300 / 7",
+    "family": "cat",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "depth": 7,
+      "iterations": 300,
+      "learning_rate": 0.03,
+      "l2_leaf_reg": 7
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.05816682820278202,
+      0.0605988461821132,
+      0.06169682108571135
+    ],
+    "cv_ap": 0.060154165156868854,
+    "cv_sd": 0.001475018270856828
+  },
+  {
+    "eid": "E7",
+    "name": "Logistic Regression · l1 / 0.01",
+    "family": "lr",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "C": 0.01,
+      "penalty": "l1",
+      "solver": "liblinear"
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.04244835485083033,
+      0.03812863404737177,
+      0.04435226124430479
+    ],
+    "cv_ap": 0.04164308338083563,
+    "cv_sd": 0.0026038088097876493
+  },
+  {
+    "eid": "E7",
+    "name": "Logistic Regression · l1 / 0.1",
+    "family": "lr",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "C": 0.1,
+      "penalty": "l1",
+      "solver": "liblinear"
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.042672343411689774,
+      0.038768177295662454,
+      0.04334239083711965
+    ],
+    "cv_ap": 0.041594303848157294,
+    "cv_sd": 0.0020170084045633154
+  },
+  {
+    "eid": "E7",
+    "name": "Logistic Regression · l1 / 1",
+    "family": "lr",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "C": 1,
+      "penalty": "l1",
+      "solver": "liblinear"
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.04151210683341548,
+      0.04104240034357176,
+      0.041118410111922556
+    ],
+    "cv_ap": 0.04122430576296993,
+    "cv_sd": 0.0002058583061774748
+  },
+  {
+    "eid": "E7",
+    "name": "Logistic Regression · l2 / 0.01",
+    "family": "lr",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "C": 0.01,
+      "penalty": "l2",
+      "solver": "liblinear"
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.04244693903365779,
+      0.03830753836127834,
+      0.04443922002493931
+    ],
+    "cv_ap": 0.04173123247329181,
+    "cv_sd": 0.0025538933567571167
+  },
+  {
+    "eid": "E7",
+    "name": "Logistic Regression · l2 / 0.1",
+    "family": "lr",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "C": 0.1,
+      "penalty": "l2",
+      "solver": "liblinear"
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.041505636722888574,
+      0.040054361671693225,
+      0.04253521707469838
+    ],
+    "cv_ap": 0.041365071823093395,
+    "cv_sd": 0.0010176704610517062
+  },
+  {
+    "eid": "E7",
+    "name": "Logistic Regression · l2 / 1",
+    "family": "lr",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "C": 1,
+      "penalty": "l2",
+      "solver": "liblinear"
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.04106103788801088,
+      0.04067281063831679,
+      0.0409739865525942
+    ],
+    "cv_ap": 0.040902611692973954,
+    "cv_sd": 0.00016633475742332786
+  },
+  {
+    "eid": "E7",
+    "name": "Logistic Regression · l2 / 10",
+    "family": "lr",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "C": 10,
+      "penalty": "l2",
+      "solver": "liblinear"
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.04133675290460208,
+      0.04109907876798867,
+      0.04116331019786014
+    ],
+    "cv_ap": 0.041199713956816965,
+    "cv_sd": 0.00010038649993358045
+  },
+  {
+    "eid": "E8",
+    "name": "Random Forest",
+    "family": "rf",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {},
+    "status": "complete",
+    "fold_ap": [
+      0.0523128876875636,
+      0.04242829909464518,
+      0.055821296659713165
+    ],
+    "cv_ap": 0.050187494480640645,
+    "cv_sd": 0.005670453724203786
+  },
+  {
+    "eid": "E8",
+    "name": "XGBoost",
+    "family": "xgb",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {},
+    "status": "complete",
+    "fold_ap": [
+      0.05333280787812021,
+      0.05377958445410874,
+      0.05740365746792075
+    ],
+    "cv_ap": 0.054838683266716565,
+    "cv_sd": 0.001822858893212395
+  },
+  {
+    "eid": "E9",
+    "name": "LightGBM · біріктірілген әдістер",
+    "family": "lgbm",
+    "advanced": true,
+    "text": false,
+    "sampler": "smotenc",
+    "params": {
+      "num_leaves": 7,
+      "n_estimators": 200,
+      "min_child_samples": 80,
+      "learning_rate": 0.05,
+      "reg_lambda": 1
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.05349245508117161,
+      0.039982748796761426,
+      0.05333290447640309
+    ],
+    "cv_ap": 0.04893603611811204,
+    "cv_sd": 0.006331265249688184
+  },
+  {
+    "eid": "E9",
+    "name": "Екі үздік модельдің ансамблі",
+    "family": "ensemble",
+    "advanced": false,
+    "text": false,
+    "sampler": "",
+    "params": {
+      "members": [
+        {
+          "eid": "E5",
+          "name": "LightGBM · 7 / 200 / 80",
+          "family": "lgbm",
+          "advanced": false,
+          "text": false,
+          "sampler": "",
+          "params": {
+            "num_leaves": 7,
+            "n_estimators": 200,
+            "min_child_samples": 80,
+            "learning_rate": 0.05,
+            "reg_lambda": 1
+          }
+        },
+        {
+          "eid": "E6",
+          "name": "CatBoost · 5 / 250 / 5",
+          "family": "cat",
+          "advanced": false,
+          "text": false,
+          "sampler": "",
+          "params": {
+            "depth": 5,
+            "iterations": 250,
+            "learning_rate": 0.04,
+            "l2_leaf_reg": 5
+          }
+        }
+      ],
+      "weights": [
+        0.5,
+        0.5
+      ]
+    },
+    "status": "complete",
+    "fold_ap": [
+      0.06532844156552607,
+      0.07609195070972982,
+      0.058967713349216265
+    ],
+    "cv_ap": 0.06679603520815738,
+    "cv_sd": 0.0070675431666985455
+  }
+]

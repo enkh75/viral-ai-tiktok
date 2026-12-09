@@ -1,0 +1,7 @@
+__pycache__/
+.pytest_cache/
+.venv/
+.DS_Store
+/research_data/
+/research_run/
+/catboost_info/

@@ -1,0 +1,65 @@
+"""Application entry points and the preserved LightGBM inference contract."""
+from pathlib import Path
+import warnings
+
+import joblib
+import pandas as pd
+from streamlit.testing.v1 import AppTest
+
+from dashboard.content import PAGES, TITLE
+from research.features import feature_frame, legacy_row
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_navigation_and_prediction():
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
+    assert not app.exception
+    home = next(element.proto.body for element in app.get("html") if TITLE in element.proto.body)
+    assert "Даулетбек Энхара және Дәуренқызы Ақбота" in home
+    app.button[0].click().run()
+    assert app.sidebar.radio[0].value == "Болжам жасау"
+    for name in PAGES:
+        app.sidebar.radio[0].set_value(name).run()
+        assert not app.exception, (name, app.exception)
+    app.sidebar.radio[0].set_value("Эксперименттер").run()
+    for eid in ("E2", "E9", "E10", "E11"):
+        app.selectbox[0].set_value(eid).run()
+        assert not app.exception, (eid, app.exception)
+        assert len(app.dataframe) == (3 if eid == "E11" else 2)
+    app.sidebar.radio[0].set_value("Fine-tuning").run()
+    for label in ("CatBoost", "Logistic Regression"):
+        app.selectbox[0].set_value(label).run()
+        assert not app.exception, (label, app.exception)
+    app.sidebar.radio[0].set_value("Болжам жасау").run()
+    app.text_area[0].set_value("Сәлем?! 🎬 #тест @user")
+    app.text_input[0].set_value(" kz ")
+    app.text_input[1].set_value(" KK ")
+    app.selectbox[0].select(6)
+    app.slider[0].set_value(23)
+    app.button[0].click().run()
+    assert not app.exception
+    assert app.warning
+    bundle = joblib.load(ROOT / "tiktok_viral_model.pkl")
+    row = legacy_row(30.0, "Сәлем?! 🎬 #тест @user", 23, 6, " kz ", " KK ")
+    frame = pd.DataFrame([row], columns=bundle["features"])
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", message="X does not have valid feature names")
+        expected = bundle["model"].predict_proba(frame)[0, 1]
+    assert [(m.label, m.value) for m in app.metric] == [
+        ("Модель бағасы", f"{expected:.4f}"), ("Жіктеу шегі", f"{bundle['threshold']:.4f}")]
+    assert "Viral" in (app.success or app.info)[0].value
+
+
+def test_derived_features_exclude_outcome_and_preserve_unicode():
+    raw = pd.DataFrame({
+        "caption": ["👨‍👩‍👧‍👦 Wow！？ #тест", None], "duration_ms": [2000, 18000],
+        "posted_at": pd.to_datetime(["2025-05-05 23:00", "2025-05-04 00:00"], utc=True),
+        "country": ["KZ", None], "language": ["kk", "en"], "views": [800000, 4],
+        "stats_updated_at": ["2025-11-01", "2025-11-01"], "video_id": [1, 2],
+    })
+    frame = feature_frame(raw)
+    assert {"views", "video_id", "stats_updated_at", "is_viral"}.isdisjoint(frame.columns)
+    assert frame.loc[0, ["emoji_count", "question_count", "exclamation_count"]].tolist() == [1, 1, 1]
+    assert frame.loc[1, ["has_caption", "hashtag_ratio", "hour_sin"]].tolist() == [0, 0, 0]
+    assert frame.loc[1, "hour_cos"] == 1
