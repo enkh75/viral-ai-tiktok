@@ -86,3 +86,16 @@ python -m research.scale_report
 
 E10 деректері E11-де бейне ID қиылысын тексеру үшін оқылады. Модельді
 таңдау E11 тесті есептелгенге дейін Validation AP арқылы бекітіледі.
+
+### E12 · XGBoost және сақтық шегі
+
+Сайттың болжам бетінде бастапқы LightGBM және екі жіктеу шегі бар XGBoost
+зерттеу режимі қатар қолжетімді. XGBoost үшін Python 3.12 немесе жаңарақ
+нұсқа қажет. [E12 нәтижелері мен қайталау хаттамасы](research/E12.md)
+
+```bash
+python -m research.refine calibrate
+python -m research.acquire refined-holdout
+python -m research.refine evaluate
+python -m research.refine publish
+```

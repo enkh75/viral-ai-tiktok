@@ -63,3 +63,28 @@ def test_derived_features_exclude_outcome_and_preserve_unicode():
     assert frame.loc[0, ["emoji_count", "question_count", "exclamation_count"]].tolist() == [1, 1, 1]
     assert frame.loc[1, ["has_caption", "hashtag_ratio", "hour_sin"]].tolist() == [0, 0, 0]
     assert frame.loc[1, "hour_cos"] == 1
+
+
+def test_e12_forecast_is_optional_and_dataset_preview_filters():
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
+    app.sidebar.radio[0].set_value("Болжам жасау").run()
+    mode_picker = next(radio for radio in app.radio if radio.label == "Болжам моделі")
+    assert mode_picker.value == "Бастапқы LightGBM"
+    mode_picker.set_value("XGBoost · E12 зерттеу нұсқасы").run()
+    assert not app.exception
+    old_cutoff = next(m.value for m in app.metric if m.label == "Жіктеу шегі")
+    app.button[0].click().run()
+    assert not app.exception and any(m.label == "Модель бағасы" for m in app.metric)
+    policy = next(radio for radio in app.radio if radio.label == "XGBoost шегі")
+    policy.set_value("Теңгерімді шек").run()
+    assert not app.exception
+    assert not any(m.label == "Модель бағасы" for m in app.metric)
+    assert next(m.value for m in app.metric if m.label == "Жіктеу шегі") != old_cutoff
+    app.sidebar.radio[0].set_value("Датасет").run()
+    assert not app.exception
+    part = next(select for select in app.selectbox if select.label == "Іріктеме бөлігі")
+    part.set_value("Қосымша").run()
+    target = next(select for select in app.selectbox if select.label == "Класс")
+    target.set_value("Viral").run()
+    rows = next(view.value for view in app.dataframe if "Іріктеме" in view.value and "Қаралым" in view.value)
+    assert len(rows) == 30 and set(rows["Viral"]) == {1}

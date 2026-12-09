@@ -69,3 +69,14 @@ def feature_frame(cleaned):
     features["hour_cos"] = np.cos(angle)
     features["caption"] = caption
     return features
+
+
+def inference_frame(duration, caption, hour, day, country, language, columns):
+    """Create the same metadata columns from a Streamlit form submission."""
+    row = legacy_row(duration, caption, hour, day, country, language)
+    if set(columns).issubset(row):
+        return pd.DataFrame([row], columns=columns)
+    posted_at = pd.Timestamp("2025-01-06", tz="UTC") + pd.Timedelta(days=day, hours=hour)
+    raw = pd.DataFrame([{"duration_ms": duration * 1000, "caption": caption, "posted_at": posted_at,
+                         "country": row["country"], "language": row["language"]}])
+    return feature_frame(raw)[columns]
