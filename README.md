@@ -68,6 +68,8 @@ PYTHONPATH=. python tests/browser_dashboard.py --port 8501 --chrome "/path/to/ch
 
 [Қорғауға арналған Google Colab блокноты · E0–E11](VIRAL_AI_E0_E11_Colab.ipynb)
 
+[Барлық Python және веб-қосымша коды · Google Colab](VIRAL_AI_Full_Code_Colab.ipynb)
+
 VIRAL-50K және 110 000 қосымша жарияланым біріктірілді. 160 000 жарияланымнан
 139 469 жарамды бейне қалды. Жеті нұсқа 97 627 бейнемен оқытылып, 20 921 бейнемен
 валидацияланды. [VIRAL-160K әдісі және E11 нәтижелері](research/VIRAL-160K.md)
