@@ -13,6 +13,7 @@ from dashboard import charts
 from dashboard.content import (AUTHORS, EXPERIMENTS, FEATURES, GITHUB_URL, LEGACY_CM,
                                METHODS, METRICS, PAGES, SCHEMA, SOURCE_URL, TITLE)
 from research.features import BASE_FEATURES, CATEGORICAL, inference_frame
+from research.review import BATCH_COLUMNS, batch_features, review_queue, review_scores
 
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "research" / "results"
@@ -27,8 +28,10 @@ DAYS = ["Дүйсенбі", "Сейсенбі", "Сәрсенбі", "Бейсе�
 
 @st.cache_resource
 def load_model(key="baseline"):
-    path = ROOT / "tiktok_viral_model.pkl" if key == "baseline" else RESULTS / "e12_model.joblib"
-    return joblib.load(path)
+    paths = {"baseline": ROOT / "tiktok_viral_model.pkl",
+             "e12": RESULTS / "e12_model.joblib", "e13": RESULTS / "e13_model.joblib",
+             "e14": RESULTS / "e14_model.joblib"}
+    return joblib.load(paths[key])
 
 
 @st.cache_data
@@ -108,20 +111,30 @@ def home():
 
 
 def prediction():
-    hero("Болжам жасау", "Екі модельді бірдей бейне параметрлерімен тексеруге болады.")
-    report = research_results("e12")
-    experimental = bool(report and (RESULTS / "e12_model.joblib").exists())
-    choices = ["Бастапқы LightGBM", "XGBoost · E12 зерттеу нұсқасы"] if experimental else ["Бастапқы LightGBM"]
-    model_name = st.radio("Болжам моделі", choices, horizontal=True,
-                          index=int(experimental and report["promoted"]))
-    mode, cohort_metrics = "baseline", None
-    if model_name == choices[-1] and experimental:
-        st.caption("Зерттеу режимі · жоғары ұпай бөлек тексеруді қажет ететін сигнал ретінде көрсетіледі.")
+    hero("Болжам жасау", "Модельдерді бірдей бейне параметрлерімен тексеруге болады.")
+    e12 = research_results("e12")
+    e13 = research_results("e13")
+    choices = {"Бастапқы LightGBM": "baseline"}
+    if e12 and (RESULTS / "e12_model.joblib").exists():
+        choices["XGBoost · E12 зерттеу нұсқасы"] = "e12"
+    if e13 and e13["joint_target_met"] and (RESULTS / "e13_model.joblib").exists():
+        choices[f"{e13['outcomes'][-1]['name']} · E13"] = "e13"
+    model_name = st.radio("Болжам моделі", tuple(choices), horizontal=True,
+                          index=int("e12" in choices.values() and e12["promoted"]))
+    model_key = choices[model_name]
+    mode, cohort_metrics, report = model_key, None, None
+    if model_key == "e12":
         names = {"Сақтық шегі": "strict", "Теңгерімді шек": "balanced"}
         mode = names[st.radio("XGBoost шегі", tuple(names), horizontal=True)]
+        report = e12
         cohort_metrics = report["models"][report["selected"]][mode]
+    elif model_key == "e13":
+        report = e13
+        cohort_metrics = report["outcomes"][-1]
+    if cohort_metrics:
+        st.caption("Зерттеу режимі · жоғары ұпай бөлек тексеруді қажет ететін сигнал.")
     try:
-        bundle = load_model("baseline" if mode == "baseline" else "experimental")
+        bundle = load_model(model_key)
     except (OSError, ImportError, ValueError):
         st.error("Бұл модельді жүктеу мүмкін болмады. Бастапқы LightGBM нұсқасын таңдаңыз.")
         return
@@ -166,7 +179,7 @@ def prediction():
                 st.warning("Жоғары ұпай · зерттеу сигналы")
             else:
                 st.info("Баға таңдалған сигнал шегінен төмен.")
-            if mode != "baseline" and not report["subgroups"].get(row["country"], {}).get("n"):
+            if model_key == "e12" and not report["subgroups"].get(row["country"], {}).get("n"):
                 st.caption("Бұл ел үшін E12-де жеке сапа бағасы берілмеген.")
             with st.expander(f"Модельге берілген {len(row)} белгі"):
                 table(pd.DataFrame(list(row.items()), columns=["Белгі", "Мән"]).astype({"Мән": str}))
@@ -174,11 +187,61 @@ def prediction():
             st.write("Параметрлерді енгізіп, болжамды есептеңіз.")
             st.metric("Жіктеу шегі", f"{threshold:.4f}")
         if cohort_metrics:
-            st.caption(f"E12 · осы шекте {cohort_metrics['TP']} / {report['positives']} Viral табылды, "
+            st.caption(f"{model_key.upper()} · осы шекте {cohort_metrics['TP']} / {report['positives']} Viral табылды, "
                        f"{cohort_metrics['FP']} жалған дабыл · Precision {cohort_metrics['Precision']:.2%}.")
         else:
             st.caption("Бастапқы тестте LightGBM вирустық бейнелердің 6,03%-ын тапты.")
         st.caption("Модель ұпайы калибрленбеген. Нысана — кемінде 90 күн бақыланған бейненің тіркелген қаралымы.")
+
+
+    e14 = research_results("e14")
+    if e14 and e14["joint_target_met"] and (RESULTS / "e14_model.joblib").exists():
+        batch_review()
+
+
+def batch_review():
+    with st.expander("Бірнеше бейнені CSV арқылы бағалау · E14"):
+        lock = research_results("e14_selection")
+        fraction, threshold = lock["fraction"], lock["reference_policies"]["balanced"]
+        st.write(f"Бейнелерді бір топта бағалайды. XGBoost дабылдарының ең көбі {fraction:.0%}-ы "
+                 "көлемінде ұпайы жоғары бейнелерді қосымша тексеруге ұсынады.")
+        st.caption("post_hour · UTC бойынша 0–23. day_of_week · дүйсенбі 0, жексенбі 6. "
+                   "Ел мен тілге KZ және kk сияқты код енгізіңіз.")
+        st.download_button("Бос CSV үлгісі", ",".join(BATCH_COLUMNS) + "\n",
+                           "viral_ai_batch_template.csv", "text/csv")
+        source = st.file_uploader("Бейне параметрлерінің CSV файлы", type=["csv"])
+        if not st.button("Топты бағалау", disabled=source is None):
+            return
+        try:
+            rows = pd.read_csv(source, dtype=str, keep_default_na=False, encoding="utf-8-sig")
+        except (pd.errors.EmptyDataError, pd.errors.ParserError, UnicodeError):
+            st.error("UTF-8 форматындағы, үтірмен бөлінген CSV файлын жүктеңіз.")
+            return
+        missing = set(BATCH_COLUMNS).difference(rows.columns)
+        if missing or rows.empty:
+            st.error("CSV файлында барлық үлгі бағандары және кемінде бір бейне болуы керек.")
+            return
+        features, errors = batch_features(rows)
+        if errors:
+            st.error(f"Ұзақтықты, сағатты және апта күнін тексеріңіз. Қате жолдар · {', '.join(map(str, errors[:10]))}")
+            return
+        try:
+            reference, candidate = load_model("e12"), load_model("e14")
+            with warnings.catch_warnings():
+                warnings.filterwarnings("ignore", message="X does not have valid feature names")
+                scores = review_scores(candidate, features)
+                ref_score = reference["model"].predict_proba(features[reference["features"]])[:, 1]
+        except (OSError, ImportError, ValueError):
+            st.error("Топтық болжам моделін жүктеу немесе іске қосу мүмкін болмады.")
+            return
+        ranks, flags = review_queue(ref_score, scores, threshold, fraction)
+        result = pd.DataFrame({"CSV жолы": range(1, len(rows) + 1), "Реті": ranks,
+                               "Модель бағасы": scores, "Тексеруге ұсынылды": flags}).sort_values("Реті")
+        cards([("Бағаланған бейне", len(rows)), ("XGBoost дабылы", int((ref_score >= threshold).sum())),
+               ("Тексеруге ұсынылды", int(flags.sum()))])
+        table(result.head(100).round(5))
+        st.download_button("Барлық нәтижені CSV жүктеу", result.to_csv(index=False).encode("utf-8-sig"),
+                           "viral_ai_rankings.csv", "text/csv", on_click="ignore")
 
 
 def dataset():
@@ -198,6 +261,14 @@ def dataset():
         st.caption(f"Viral үлесі · {scale['viral'] / scale['eligible']:.2%}. "
                    f"Train · {scale['train']:,} · Validation · {scale['validation']:,} · "
                    f"Бөлек сақталған Test · {scale['reserved']:,}")
+    selection = research_results("e13_selection")
+    if selection:
+        training = selection["training"]
+        st.subheader("E13 · Оқытуға қосылған бейнелер")
+        st.write(f"2025 жылғы маусым–тамыздан {training['supplement_raw']:,} жарияланым іріктелді. "
+                 f"Сүзгіден кейін {training['supplement_n']:,} нақты бейне қалды. "
+                 f"Оның {training['supplement_viral']:,} данасы Viral. "
+                 f"Бұрынғы Train бөлігімен бірге {training['n']:,} бейне оқытуға қолданылды.")
     preview_path = RESULTS / "viral160k_preview.csv"
     if preview_path.exists():
         st.subheader("VIRAL-160K · 120 нақты бейне")
@@ -322,6 +393,8 @@ def methodology():
 - Параметрлер CV AP арқылы, финалдық кандидат Validation AP арқылы таңдалады. Классификация шегі Validation F1 арқылы бекітіледі.
 - E10 — жариялау айы бойынша бөлінген ретроспективті тексеріс. Екі модель бірдей бейнелерді бағалайды. LightGBM бастапқы шегін, зерттеу кандидаты валидацияда бекітілген шегін пайдаланады.
 - E11 — VIRAL-160K негізіндегі қайта оқыту. Бастапқы мен қосымша деректер 70/15/15 бойынша бөлек бөлінді. Нәтиже 2025 жылғы желтоқсан мен 2026 жылғы қаңтар–ақпандағы жаңа іріктемеде есептелді.
+- E13 — төрт жаңа модель қосымша бейнелермен оқытылды. E11 кандидат таңдауға, E12 шекті есептеуге қолданылды. E13 тесті бөлек Parquet топтарынан жиналды.
+- E14 — жоғары ұпайлы бейнелерді топпен тексеру. Топтық квота модельдер бекітілгеннен кейін жаңа деректе бағаланды. Квота тек модель ұпайларынан есептеледі.
 """)
 
 
@@ -333,6 +406,8 @@ def experiments():
     scale = research_results("e11")
     scale_selection = research_results("e11_selection")
     refined = research_results("e12")
+    alert_quality = research_results("e13")
+    budget = research_results("e14")
     if scale_selection:
         results.extend({"eid": "E11", **row} for row in scale_selection["validation"])
     trials.extend(research_results("e11_cv_trials") or [])
@@ -345,6 +420,10 @@ def experiments():
             state, ap = "Аяқталды · Test", holdout["candidate"]["AP"]
         elif eid == "E12" and refined:
             state, ap = "Аяқталды · Test", refined["models"][refined["selected"]]["strict"]["AP"]
+        elif eid == "E13" and alert_quality:
+            state, ap = "Аяқталды · Test", alert_quality["outcomes"][-1]["AP"]
+        elif eid == "E14" and budget:
+            state, ap = "Аяқталды · Test", budget["outcomes"][-1]["AP"]
         elif rows or eid == "E0":
             state = "Аяқталды · Validation / Test" if eid == "E11" and scale else "Аяқталды · Validation"
             if ap is None:
@@ -370,6 +449,10 @@ def experiments():
         show_score_table(scale["outcomes"])
     if eid == "E12" and refined:
         show_e12(refined)
+    if eid == "E13" and alert_quality:
+        show_e13(alert_quality)
+    if eid == "E14" and budget:
+        show_e14(budget)
     st.markdown(f"[Зерттеу коды мен журналы]({GITHUB_URL}/tree/codex/viral-ai-research-dashboard/research)")
 
 
@@ -469,8 +552,93 @@ def show_e12(report):
                    "Бұл аралықта соңғы тіркелген қаралым қолданылады.")
 
 
+def show_alert_charts(outcomes, name):
+    labels = ["XGBoost теңгерімді", "XGBoost сақтық", name]
+    for col, title, key in zip(st.columns(2), ("Табылған Viral", "Жалған дабыл"), ("TP", "FP")):
+        with col:
+            st.subheader(title)
+            counts = pd.DataFrame({"Нұсқа": labels, "Саны": [row[key] for row in outcomes]})
+            charts.bars(counts, "Нұсқа", "Саны", height=130)
+
+
+def show_e13(report):
+    lock = research_results("e13_selection")
+    balanced, _, candidate = report["outcomes"]
+    st.subheader("E13 · Вирустық бейнелерді табу және жалған дабылды азайту")
+    st.write(f"Бірдей {report['n']:,} бейне тексерілді. Оның {report['positives']} бейнесі "
+             "100 000 қаралымға жеткен. Тест E12-мен бір кезеңдегі бөлек Parquet топтарынан алынды.")
+    cards([("Табылған Viral", f"{balanced['TP']} → {candidate['TP']}"),
+           ("Жалған дабыл", f"{balanced['FP']} → {candidate['FP']}"),
+           ("Дабыл дәлдігі", f"{balanced['Precision']:.2%} → {candidate['Precision']:.2%}")])
+    if report["joint_target_met"]:
+        st.success("E13 кандидаты XGBoost теңгерімді шегінен көбірек Viral тауып, жалған дабылды азайтты.")
+    else:
+        st.warning("E13 кандидаты XGBoost теңгерімді шегімен салыстырғанда екі шартқа бірдей жетпеді.")
+    show_alert_charts(report["outcomes"], "E13 кандидаты")
+    show_score_table(report["outcomes"])
+    with st.expander("Модель таңдау, оқыту дерегі және тест"):
+        training = lock["training"]
+        st.write(f"Қосымша {training['supplement_n']:,} бейненің {training['supplement_viral']:,} данасы Viral. "
+                 f"Жаңа модельдер жиыны {training['n']:,} бейнемен оқытылды. "
+                 f"E11-де модельдер ең көбі {lock['selection']['fp_budget']} жалған дабылмен салыстырылды. "
+                 f"E12-де таңдалған модель шегін қою үшін {lock['calibration']['fp_budget']} дабылдық шектеу қолданылды.")
+        rows = [{"Нұсқа": row["configuration"]["name"], "AP": row["metrics"]["AP"],
+                 "Табылған Viral": row["metrics"]["TP"], "Жалған дабыл": row["metrics"]["FP"]}
+                for row in lock["candidates"]]
+        table(pd.DataFrame(rows).round(4))
+        low, high = report["ap_difference_interval"]["percentiles"]
+        geo = report["geography"]
+        st.caption(f"Ортақ бейне ID және E12-мен ортақ Parquet тобы · 0. "
+                   f"Ең үлкен тест тобы · {geo['leading_country']} ({geo['leading_share']:.1%}). "
+                   f"AP айырмасының 95% bootstrap аралығы [{low:+.4f}, {high:+.4f}].")
+        precision_recall = pd.DataFrame([
+            (recall, precision, name)
+            for key, name in (("baseline", "XGBoost"), ("candidate", "E13 кандидаты"))
+            for recall, precision in report["curves"][key]["pr"]
+        ], columns=["Recall", "Precision", "Модель"])
+        charts.lines(precision_recall, "Recall", "Precision", series="Модель:N", height=190, st_key="e13-pr")
+        st.markdown(f"[E13 зерттеу журналы]({GITHUB_URL}/blob/main/research/E13.md)")
+
+
+def show_e14(report):
+    balanced, _, candidate = report["outcomes"]
+    lock = research_results("e14_selection")
+    st.subheader("E14 · Топтық тексерудегі дабыл саны")
+    st.write(f"Жеке тестте {report['n']:,} бейне, оның ішінде {report['positives']} Viral бағаланды. "
+             f"Кандидат XGBoost теңгерімді режимі берген дабыл санының {lock['fraction']:.0%}-ына дейін "
+             "жоғары ұпайлы бейнелерді таңдады.")
+    cards([("Табылған Viral", f"{balanced['TP']} → {candidate['TP']}"),
+           ("Жалған дабыл", f"{balanced['FP']} → {candidate['FP']}"),
+           ("Дабыл дәлдігі", f"{balanced['Precision']:.2%} → {candidate['Precision']:.2%}")])
+    if report["joint_target_met"]:
+        st.success("E14 топтық режимі XGBoost теңгерімді шегінен көбірек Viral тауып, жалған дабылды азайтты.")
+    else:
+        st.warning("E14 топтық режимі XGBoost теңгерімді шегімен салыстырғанда екі шартқа бірдей жетпеді.")
+    show_alert_charts(report["outcomes"], "E14 кандидаты")
+    show_score_table(report["outcomes"])
+    st.caption("E14 үшін бір сандық шектің орнына бүкіл топқа дабыл саны қойылады.")
+    with st.expander("E14 іріктеу нәтижелері мен дерек құрамы"):
+        rows = [{"Нұсқа": row["name"], "Іріктеме": item["set"], "TP": item["TP"], "FP": item["FP"],
+                 "AP": item["AP"]} for row in lock["candidates"] for item in row["comparisons"]]
+        table(pd.DataFrame(rows).round(4))
+        geo = report["geography"]
+        low, high = report["ap_difference_interval"]["percentiles"]
+        st.write(f"Бұрынғы жиындармен ортақ бейне ID және Parquet тобы · 0. "
+                 f"Ең үлкен ел тобы · {geo['leading_country']} ({geo['leading_share']:.1%}). "
+                 f"AP айырмасының 95% bootstrap аралығы [{low:+.4f}, {high:+.4f}].")
+        st.markdown(f"[E14 зерттеу журналы]({GITHUB_URL}/blob/main/research/E14.md)")
+
+
 def results_page():
     hero("Модель нәтижелері", "Бастапқы LightGBM тесті және кейінгі айлардағы тәуелсіз салыстыру.")
+    budget = research_results("e14")
+    if budget:
+        show_e14(budget)
+        st.divider()
+    alert_quality = research_results("e13")
+    if alert_quality:
+        show_e13(alert_quality)
+        st.divider()
     refined = research_results("e12")
     if refined:
         show_e12(refined)
@@ -586,6 +754,16 @@ def conclusion():
         st.write("E12 шекті күшейтудің салдарын өлшеді. Жалған дабыл саны азайды, "
                  "сонымен бірге модель тапқан вирустық бейнелер саны да азайды. "
                  "Сайтта XGBoost зерттеу режимін бөлек қосуға болады.")
+    alert_quality = research_results("e13")
+    if alert_quality:
+        balanced, _, candidate = alert_quality["outcomes"]
+        st.write(f"E13 тестінде XGBoost теңгерімді шегі {balanced['TP']} Viral тауып, {balanced['FP']} жалған дабыл берді. "
+                 f"E13 кандидаты {candidate['TP']} Viral тауып, {candidate['FP']} жалған дабыл берді.")
+    budget = research_results("e14")
+    if budget:
+        balanced, _, candidate = budget["outcomes"]
+        st.write(f"E14 топтық тестінде табылған Viral саны {balanced['TP']} → {candidate['TP']}, "
+                 f"жалған дабыл саны {balanced['FP']} → {candidate['FP']} болды.")
     st.subheader("Зерттеу шектеулері")
     st.markdown("""
 - Сирек класс және айлар бойынша өзгеретін база модель сапасына әсер етеді.

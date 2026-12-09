@@ -160,8 +160,8 @@ def threshold_for(y, scores):
     return float(thresholds[np.argmax(f1)])
 
 
-def measurements(y, scores, threshold):
-    pred = scores >= threshold
+def measurements(y, scores, threshold, *, flags=None):
+    pred = scores >= threshold if flags is None else flags
     tn, fp, fn, tp = map(int, confusion_matrix(y, pred, labels=[0, 1]).ravel())
     precision, recall, _ = precision_recall_curve(y, scores)
     increments = -np.diff(recall)

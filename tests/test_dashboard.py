@@ -88,3 +88,45 @@ def test_e12_forecast_is_optional_and_dataset_preview_filters():
     target.set_value("Viral").run()
     rows = next(view.value for view in app.dataframe if "Іріктеме" in view.value and "Қаралым" in view.value)
     assert len(rows) == 30 and set(rows["Viral"]) == {1}
+
+
+def test_e13_results_and_optional_inference():
+    import json
+
+    report = json.loads((ROOT / "research/results/e13.json").read_text())
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
+    app.sidebar.radio[0].set_value("Модель нәтижелері").run()
+    assert not app.exception
+    original, _, candidate = report["outcomes"]
+    assert any(m.label == "Табылған Viral" and m.value == f"{original['TP']} → {candidate['TP']}" for m in app.metric)
+    assert any(m.label == "Жалған дабыл" and m.value == f"{original['FP']} → {candidate['FP']}" for m in app.metric)
+    app.sidebar.radio[0].set_value("Эксперименттер").run()
+    app.selectbox[0].set_value("E13").run()
+    assert not app.exception
+    assert any({"TP", "FP", "Threshold"}.issubset(view.value.columns) for view in app.dataframe)
+    app.sidebar.radio[0].set_value("Болжам жасау").run()
+    picker = next(radio for radio in app.radio if radio.label == "Болжам моделі")
+    e13_option = f"{candidate['name']} · E13"
+    assert (e13_option in picker.options) == report["joint_target_met"]
+    if report["joint_target_met"]:
+        picker.set_value(e13_option).run()
+        app.text_area[0].set_value("Сәлем, әлем! #TikTok 🎥")
+        app.button[0].click().run()
+        assert not app.exception
+        assert any(m.label == "Модель бағасы" for m in app.metric)
+        assert any(m.label == "Жіктеу шегі" and m.value == f"{candidate['Threshold']:.4f}" for m in app.metric)
+
+
+def test_e14_results_show_batch_mode_only_when_both_counts_improve():
+    import json
+
+    report = json.loads((ROOT / "research/results/e14.json").read_text())
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
+    app.sidebar.radio[0].set_value("Модель нәтижелері").run()
+    assert not app.exception
+    first, _, last = report["outcomes"]
+    assert any(m.label == "Табылған Viral" and m.value == f"{first['TP']} → {last['TP']}" for m in app.metric)
+    app.sidebar.radio[0].set_value("Болжам жасау").run()
+    assert not app.exception
+    label = "Бірнеше бейнені CSV арқылы бағалау · E14"
+    assert any(x.label == label for x in app.expander) == report["joint_target_met"]
