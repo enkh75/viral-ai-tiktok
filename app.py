@@ -500,6 +500,63 @@ def methodology():
 
 
 def experiments():
+    st.header("VIRAL AI — соңғы эксперименттер")
+
+    st.subheader("E15–E35 зерттеу кезеңдері")
+
+    table(pd.DataFrame([
+        ("E15–E20", "Белгілер, мәтін, Fine-tuning, Ensemble"),
+        ("E21–E25", "Теңгерімдеу, Transformer, тәуелсіз тест"),
+        ("E26", "VIRAL-200K датасетінің аудиті"),
+        ("E27", "Бастапқы метадеректер"),
+        ("E28", "Автордың жазылушылар саны"),
+        ("E29", "Автордың тарихи көрсеткіштері"),
+        ("E30–E33", "Контент, эмоциялар және модельді баптау"),
+        ("E34", "Финалдық тәуелсіз тест"),
+        ("E35", "EARLY VIRAL AI — D2 болжамы")
+    ], columns=["Эксперимент", "Зерттеу бағыты"]))
+
+    st.subheader("Жаңа белгілердің модельге әсері")
+
+    progress = pd.DataFrame({
+        "Эксперимент": ["E27", "E28", "E29"],
+        "AP": [0.092947, 0.403824, 0.554405]
+    })
+
+    st.bar_chart(progress.set_index("Эксперимент"))
+
+    table(progress)
+
+    cards([
+        ("E27 AP", "0.0929"),
+        ("E28 AP", "0.4038"),
+        ("E29 AP", "0.5544")
+    ])
+
+    st.success(
+        "Бірдей Validation жиынында автор тарихын қосу "
+        "арқылы AP көрсеткіші 5.96 есе артты."
+    )
+
+    st.subheader("Финалдық тәуелсіз тест")
+
+    table(pd.DataFrame([
+        ("PRE-PUBLISH", "CatBoost", 0.585837, 0.679551, 0.450786),
+        ("EARLY VIRAL", "LightGBM", 0.706635, 0.408284, 0.862500)
+    ], columns=["Режим", "Модель", "AP", "Precision", "Recall"]))
+
+    st.warning(
+        "Екі режим әртүрлі болжам есептерін шешеді. "
+        "Олардың нәтижелерін тікелей салыстыруға болмайды."
+    )
+
+    st.markdown(
+        "[E0–E35 толық зерттеу блокноты](https://colab.research.google.com/github/enkh75/viral-ai-tiktok/blob/main/VIRAL_AI_FINAL_RESEARCH.delivery.ipynb)"
+    )
+
+    st.divider()
+    st.header("Бастапқы эксперименттердің мұрағаты")
+
     hero("Эксперименттер", "Бастапқы тәсілдер, теңгерімдеу, жаңа белгілер және уақыттық тексеріс.")
     results = research_results("validation") or []
     trials = research_results("cv_trials") or []
