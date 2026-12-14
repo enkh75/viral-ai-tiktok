@@ -723,6 +723,95 @@ scores = model.predict_proba(X_validation)[:, 1]
 
 
 def comparison():
+    st.header("VIRAL-200K — модельдерді салыстыру")
+
+    st.subheader("E29 — бірдей Validation деректері")
+
+    comparison_final = pd.DataFrame({
+        "Модель": [
+            "Dummy",
+            "Logistic Regression",
+            "Random Forest",
+            "CatBoost",
+            "LightGBM",
+            "XGBoost"
+        ],
+        "AP": [
+            0.032463,
+            0.520111,
+            0.547124,
+            0.554405,
+            0.542192,
+            0.540741
+        ]
+    })
+
+    comparison_final = comparison_final.sort_values(
+        "AP", ascending=False
+    )
+
+    st.bar_chart(
+        comparison_final.set_index("Модель")
+    )
+
+    table(comparison_final.round(6))
+
+    st.success(
+        "CatBoost — E29 Validation AP бойынша "
+        "ең жоғары нәтиже көрсеткен модель."
+    )
+
+    st.subheader("Алгоритмдерді таңдау себептері")
+
+    table(pd.DataFrame([
+        ("Dummy", "Бастапқы эталон"),
+        ("Logistic Regression", "Сызықтық классификация"),
+        ("Random Forest", "Шешім ағаштарының ансамблі"),
+        ("CatBoost", "Градиенттік бустинг"),
+        ("LightGBM", "Тиімді градиенттік бустинг"),
+        ("XGBoost", "Регуляризацияланған бустинг")
+    ], columns=["Алгоритм", "Қолдану мақсаты"]))
+
+    st.subheader("PRE-PUBLISH — тәуелсіз тест")
+
+    table(pd.DataFrame([
+        ("E27 Random Forest", 0.148135, 0.246014, 0.089330),
+        ("E29 CatBoost", 0.585837, 0.679551, 0.450786)
+    ], columns=["Модель", "AP", "Precision", "Recall"]))
+
+    st.subheader("EARLY VIRAL — тәуелсіз тест")
+
+    table(pd.DataFrame([
+        ("D2-only", 0.675308, 0.410148, 0.808333),
+        ("LightGBM D2 + History", 0.706635, 0.408284, 0.862500)
+    ], columns=["Модель", "AP", "Precision", "Recall"]))
+
+    st.caption(
+        "EARLY режимінде Recall жоғарылады, "
+        "бірақ AP өсімінің статистикалық "
+        "маңыздылығы расталмады."
+    )
+
+    st.subheader("Белгілі және жаңа авторлар")
+
+    groups = pd.DataFrame({
+        "Режим": ["PRE-PUBLISH", "EARLY VIRAL"],
+        "Белгілі авторлар": [0.704482, 0.428922],
+        "Жаңа авторлар": [0.477273, 0.323232]
+    })
+
+    st.bar_chart(groups.set_index("Режим"))
+
+    st.caption("Графикте Precision көрсетілген.")
+
+    st.warning(
+        "Жаңа авторларда модель сапасы төмендейді. "
+        "Бұл зерттеудің маңызды шектеуі."
+    )
+
+    st.divider()
+    st.header("Алдыңғы модельдерді салыстыру")
+
     hero("Модельдерді салыстыру", "Бастапқы валидация рейтингі және E0–E9 тәжірибелерінің қорытындысы.")
     first = legacy_table("model_comparison.csv").rename(columns={"Model": "Модель"})
     cards([("E0 AP үздігі", "LightGBM"), ("E0 ROC-AUC үздігі", "CatBoost"), ("Іріктеу метрикасы", "AP")])
