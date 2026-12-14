@@ -582,6 +582,135 @@ def analysis_page():
 
 
 def methodology():
+  
+    st.header("VIRAL AI — финалдық ML әдістемесі")
+
+    st.subheader("Машиналық оқыту түрі")
+
+    st.write(
+        "Supervised Learning — мұғаліммен оқыту. "
+        "Binary Classification — екі класқа жіктеу."
+    )
+
+    st.graphviz_chart("""
+    digraph {
+        rankdir=TB;
+        node [shape=box, style=rounded];
+        Dataset -> Cleaning;
+        Cleaning -> Feature_Engineering;
+        Feature_Engineering -> Preprocessing;
+        Preprocessing -> Train;
+        Train -> Calibration;
+        Calibration -> Validation;
+        Validation -> Model_Selection;
+        Model_Selection -> Final_Test;
+        Final_Test -> Prediction;
+    }
+    """)
+
+    st.subheader("Екі болжам режимі")
+
+    table(pd.DataFrame([
+        ("PRE-PUBLISH", "CatBoost", 36,
+         "Жариялауға дейін"),
+        ("EARLY VIRAL", "LightGBM", 44,
+         "Жарияланғаннан кейін D2")
+    ], columns=[
+        "Режим", "Модель", "Белгілер саны", "Болжам уақыты"
+    ]))
+
+    st.subheader("Деректерді уақыт бойынша бөлу")
+
+    table(pd.DataFrame([
+        ("Train", "25 тамызға дейін", "Модельді оқыту"),
+        ("Calibration", "1–15 қыркүйек", "Шекті таңдау"),
+        ("Validation", "23 қыркүйек – 12 қазан",
+         "Модельді салыстыру"),
+        ("Final Test", "20 қазаннан бастап",
+         "Тәуелсіз бағалау")
+    ], columns=["Кезең", "2024 жыл", "Мақсаты"]))
+
+    st.info(
+        "Хронологиялық бөлу және уақыттық аралықтар "
+        "болашақ ақпараттың модельге өту қаупін азайтады."
+    )
+
+    st.subheader("Preprocessing")
+
+    table(pd.DataFrame([
+        ("SimpleImputer", "Бос мәндерді толтыру"),
+        ("OneHotEncoder", "Категорияларды санға айналдыру"),
+        ("StandardScaler", "Сандық белгілерді стандарттау"),
+        ("ColumnTransformer", "Бағандарды бөлек өңдеу"),
+        ("Pipeline", "Өңдеу мен модельді біріктіру")
+    ], columns=["Әдіс", "Қызметі"]))
+
+    st.latex(r"z=\frac{x-\mu}{\sigma}")
+
+    st.subheader("Модельді оқыту және болжау")
+
+    st.code("""
+model = p4_pipeline(estimator, columns)
+
+model.fit(fit[columns], fit.viral)
+
+s_cal = model.predict_proba(
+    cal[columns]
+)[:, 1]
+
+s_val = model.predict_proba(
+    val[columns]
+)[:, 1]
+""", language="python")
+
+    st.write(
+        "fit() — модельді оқыту. "
+        "predict_proba() — оң кластың бағасын есептеу."
+    )
+
+    st.subheader("Шешім қабылдау шектері")
+
+    cards([
+        ("CatBoost Threshold", "0.371171"),
+        ("LightGBM Threshold", "0.047169")
+    ])
+
+    st.latex(
+        r"\hat{y}=\begin{cases}1,&s\geq t\\0,&s<t\end{cases}"
+    )
+
+    st.write(
+        "Модель бағасы бекітілген шектен жоғары "
+        "немесе тең болса, Viral класы таңдалады."
+    )
+
+    st.subheader("Data Leakage қорғанысы")
+
+    st.code("""
+ASOF LEFT JOIN valid_followers f
+ON v.author_id = f.author_id
+AND v.day > f.day
+""", language="sql")
+
+    st.write(
+        "Автордың видео жарияланғанға дейінгі "
+        "статистикасы ғана таңдалады."
+    )
+
+    st.subheader("Зерттеудің ғылыми қағидалары")
+
+    st.markdown("""
+- Модельдер Validation нәтижелері бойынша таңдалады.
+- Шешім шектері финалдық тестке дейін бекітіледі.
+- Test деректері модельді қайта баптауға қолданылмайды.
+- Белгілі және жаңа авторлар бөлек бағаланады.
+- Контент пен эмоциялар ретроспективті зерттеледі.
+- PRE-PUBLISH және EARLY нәтижелері бөлек түсіндіріледі.
+""")
+
+    st.divider()
+    st.header("Бастапқы ML әдістемесінің мұрағаты")
+
     hero("ML әдістемесі", "Метадеректерден бинарлық классификацияға дейінгі зерттеу тәртібі.")
     for start in range(0, len(METHODS), 2):
         for col, (method, reason) in zip(st.columns(2), list(METHODS.items())[start:start + 2]):
