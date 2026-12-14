@@ -615,6 +615,88 @@ def experiments():
 
 
 def tuning():
+    st.header("VIRAL-200K — модельді оңтайландыру")
+
+    st.write(
+        "Fine-tuning мақсаты — гиперпараметрлерді "
+        "өзгерту арқылы модель сапасын жақсарту."
+    )
+
+    st.subheader("Финалдық модельдерді таңдау")
+
+    table(pd.DataFrame([
+        ("PRE-PUBLISH", "CatBoost E29", 36, 0.371171),
+        ("EARLY VIRAL", "LightGBM", 44, 0.047169)
+    ], columns=[
+        "Режим", "Алгоритм", "Белгілер саны", "Threshold"
+    ]))
+
+    st.subheader("CatBoost — гиперпараметрлері")
+
+    table(pd.DataFrame([
+        ("iterations", 180, "Бустинг итерациялары"),
+        ("depth", 5, "Ағаштың тереңдігі"),
+        ("learning_rate", 0.06, "Оқыту жылдамдығы"),
+        ("thread_count", 3, "Есептеу ағындары"),
+        ("random_seed", 42, "Нәтиженің қайталануы")
+    ], columns=["Параметр", "Мәні", "Мағынасы"]))
+
+    st.code("""
+CatBoostClassifier(
+    iterations=180,
+    depth=5,
+    learning_rate=0.06,
+    thread_count=3,
+    random_seed=42
+)
+""", language="python")
+
+    st.subheader("Модельді оқыту")
+
+    st.code("""
+model.fit(X_train, y_train)
+scores = model.predict_proba(X_validation)[:, 1]
+""", language="python")
+
+    st.write(
+        "fit() — модельді оқытады. "
+        "predict_proba() — оң кластың бағасын есептейді."
+    )
+
+    st.subheader("Оңтайландыру қорытындысы")
+
+    st.write(
+        "E33 кезеңінде жаңа параметрлер зерттелді. "
+        "Алайда PRE-PUBLISH үшін бастапқы CatBoost E29 "
+        "Validation нәтижесі бойынша сақталды."
+    )
+
+    st.info(
+        "Fine-tuning әрқашан модельді жақсартпайды. "
+        "Сондықтан модель нақты эксперимент "
+        "нәтижелері бойынша таңдалады."
+    )
+
+    st.subheader("EARLY VIRAL — тәуелсіз тест")
+
+    table(pd.DataFrame([
+        ("D2-only", 0.675308, 0.410148, 0.808333),
+        ("LightGBM D2 + History", 0.706635, 0.408284, 0.862500)
+    ], columns=["Модель", "AP", "Precision", "Recall"]))
+
+    st.caption(
+        "Автор тарихын қосқанда Recall артты. "
+        "Бірақ AP айырмасының 95% сенімділік аралығы "
+        "[-0.0206; 0.0814] нөлді қамтиды."
+    )
+
+    st.markdown(
+        "[Толық эксперименттер және параметрлер](https://colab.research.google.com/github/enkh75/viral-ai-tiktok/blob/main/VIRAL_AI_FINAL_RESEARCH.delivery.ipynb)"
+    )
+
+    st.divider()
+    st.header("Алдыңғы Fine-tuning эксперименттері")
+
     hero("Fine-tuning", "LightGBM, CatBoost және Logistic Regression гиперпараметрлерін CV AP арқылы таңдау.")
     results = research_results("validation") or []
     records = research_results("cv_trials") or []
