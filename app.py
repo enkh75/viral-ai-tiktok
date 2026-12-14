@@ -288,6 +288,64 @@ def batch_review():
 
 
 def dataset():
+    st.header("VIRAL-200K — жаңа датасет")
+
+    st.markdown(
+        "[Hugging Face дереккөзі](https://huggingface.co/datasets/lingbow/tiktok-video-engagement-200k)"
+    )
+
+    cards([
+        ("Видеолар", "209 543"),
+        ("Авторлар", "1 872"),
+        ("Күнделікті реакциялар", "6 068 955")
+    ])
+
+    st.subheader("Датасеттің құрылымы")
+
+    table(pd.DataFrame([
+        ("videos", "Видеоның метадеректері"),
+        ("creator_daily", "Автордың күнделікті статистикасы"),
+        ("engagement_daily", "Қаралымдар мен реакциялар")
+    ], columns=["Кесте", "Сипаттамасы"]))
+
+    st.subheader("Үш датасетті салыстыру")
+
+    table(pd.DataFrame([
+        ("VIRAL-50K", 50000, "Бастапқы метадеректер"),
+        ("VIRAL-160K", 160000, "Кеңейтілген метадеректер"),
+        ("VIRAL-200K", 209543, "Автор тарихы және реакциялар")
+    ], columns=["Датасет", "Жазбалар саны", "Ерекшелігі"]))
+
+    st.subheader("Target — мақсатты айнымалы")
+
+    st.latex(
+        r"y=\begin{cases}1,& Views_{D7}\geq100000\\0,& Views_{D7}<100000\end{cases}"
+    )
+
+    st.write(
+        "Жетінші күнде кемінде 100 000 қаралым жинаған "
+        "видео Viral класына жатады."
+    )
+
+    st.subheader("Feature Engineering")
+
+    cards([
+        ("Метадеректер", "9"),
+        ("Жазылушылар", "3"),
+        ("Автор тарихы", "24")
+    ])
+
+    st.write("PRE-PUBLISH: 36 белгі.")
+    st.write("EARLY VIRAL: 44 белгі, оның ішінде D2 статистикасы.")
+
+    st.info(
+        "Жаңа датасет автордың тарихын зерттеуге және "
+        "бақылау мерзімін жеті күнмен бекітуге мүмкіндік берді."
+    )
+
+    st.divider()
+    st.header("Алдыңғы датасеттердің зерттеу мұрағаты")
+
     scale = research_results("e11_dataset")
     hero("VIRAL-160K" if scale else "VIRAL-50K",
          "2025 жылғы қаңтар–мамырдағы жарияланым метадеректерінің зерттеу іріктемесі.")
