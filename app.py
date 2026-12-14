@@ -788,6 +788,105 @@ def show_e14(report):
 
 
 def results_page():
+    st.header("Финалдық тәуелсіз тест нәтижелері")
+
+    mode = st.radio(
+        "Болжам режимі",
+        ["PRE-PUBLISH AI", "EARLY VIRAL AI"],
+        horizontal=True,
+        key="final_result_mode"
+    )
+
+    if mode == "PRE-PUBLISH AI":
+        model = "CatBoost E29"
+        tp, fp, fn, tn = 545, 257, 664, 30933
+        ap, auc = 0.585837, 0.940743
+        threshold = 0.3711708267371594
+        st.write("Видео жарияланғанға дейінгі болжам.")
+    else:
+        model = "LightGBM D2 + History"
+        tp, fp, fn, tn = 207, 300, 33, 30867
+        ap, auc = 0.706635, 0.984272
+        threshold = 0.047168959329160584
+        st.write(
+            "Екінші күні 100 000 қаралымға әлі жетпеген "
+            "видеолардың D7 нәтижесін болжау."
+        )
+
+    n = tp + fp + fn + tn
+    precision = tp / (tp + fp)
+    recall = tp / (tp + fn)
+    accuracy = (tp + tn) / n
+    f1 = 2 * tp / (2 * tp + fp + fn)
+
+    st.subheader(model)
+
+    cards([
+        ("Precision", f"{precision:.2%}"),
+        ("Recall", f"{recall:.2%}"),
+        ("F1-score", f"{f1:.2%}")
+    ])
+
+    cards([
+        ("Average Precision", f"{ap:.4f}"),
+        ("ROC-AUC", f"{auc:.2%}"),
+        ("Accuracy", f"{accuracy:.2%}")
+    ])
+
+    cards([
+        ("Test бейнелері", f"{n:,}"),
+        ("Нақты Viral", f"{tp + fn:,}"),
+        ("Threshold", f"{threshold:.6f}")
+    ])
+
+    st.subheader("Confusion Matrix")
+
+    matrix = pd.DataFrame(
+        [[tn, fp], [fn, tp]],
+        index=["Нақты Not Viral", "Нақты Viral"],
+        columns=["Болжам Not Viral", "Болжам Viral"]
+    )
+
+    st.dataframe(
+        matrix.style.background_gradient(cmap="Blues"),
+        width="stretch"
+    )
+
+    st.bar_chart(pd.DataFrame({
+        "Нәтиже": ["TP", "FP", "FN"],
+        "Саны": [tp, fp, fn]
+    }).set_index("Нәтиже"))
+
+    st.subheader("Метрикалардың нақты есептелуі")
+
+    st.latex(r"Precision=\frac{TP}{TP+FP}")
+    st.write(f"{tp} / ({tp} + {fp}) = {precision:.2%}")
+
+    st.latex(r"Recall=\frac{TP}{TP+FN}")
+    st.write(f"{tp} / ({tp} + {fn}) = {recall:.2%}")
+
+    st.latex(r"F1=\frac{2TP}{2TP+FP+FN}")
+    st.write(f"F1 = {f1:.2%}")
+
+    st.latex(r"Accuracy=\frac{TP+TN}{TP+TN+FP+FN}")
+    st.write(f"Accuracy = {accuracy:.2%}")
+
+    st.subheader("Зерттеудің шектеулері")
+
+    st.warning(
+        "Жаңа авторларда модель сапасы төмендейді. "
+        "PRE-PUBLISH Precision: 47.73%. "
+        "EARLY VIRAL Precision: 32.32%."
+    )
+
+    st.caption(
+        "Модельдер мен шешім шектері финалдық тестке "
+        "дейін бекітілген. Тесттен кейін өзгертілмеген."
+    )
+
+    st.divider()
+    st.header("Алдыңғы тест нәтижелерінің мұрағаты")
+
     hero("Модель нәтижелері", "Бастапқы LightGBM тесті және кейінгі айлардағы тәуелсіз салыстыру.")
     budget = research_results("e14")
     if budget:
