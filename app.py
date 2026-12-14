@@ -154,6 +154,190 @@ def home():
 
 
 def prediction():
+  
+    st.header("VIRAL AI — жаңа болжам жүйесі")
+
+    import hashlib
+    import math
+
+    mode_final = st.radio(
+        "Болжам режимін таңдаңыз",
+        ["PRE-PUBLISH AI", "EARLY VIRAL AI", "Бастапқы модель"],
+        key="final_prediction_mode"
+    )
+
+    if mode_final != "Бастапқы модель":
+
+        model_key_final = (
+            "pre" if mode_final == "PRE-PUBLISH AI"
+            else "early"
+        )
+
+        try:
+            selection_final = json.loads(
+                (ROOT / "selection.json").read_text()
+            )
+
+            model_path = ROOT / "models.joblib"
+
+            actual_hash = hashlib.sha256(
+                model_path.read_bytes()
+            ).hexdigest()
+
+            if actual_hash != selection_final["bundle_sha256"]:
+                st.error("Модель файлының тұтастығы бұзылған.")
+                return
+
+            packages_final = joblib.load(model_path)
+            pack = packages_final[model_key_final]
+
+            config = selection_final["chosen"][model_key_final]
+            columns_final = config["columns"]
+            threshold_final = float(config["threshold"])
+
+        except Exception as exc:
+            st.error(f"Модельді жүктеу қатесі: {exc}")
+            return
+
+        st.subheader(config["family"])
+
+        cards([
+            ("Белгілер саны", str(len(columns_final))),
+            ("Threshold", f"{threshold_final:.6f}")
+        ])
+
+        st.caption(
+            "Болжам жасау үшін нақты статистиканы енгізіңіз. "
+            "Белгісіз мәндерді ойдан жазбаңыз."
+        )
+
+        example = pd.DataFrame(
+            columns=columns_final
+        )
+
+        st.download_button(
+            "CSV үлгісін жүктеу",
+            example.to_csv(index=False),
+            file_name=f"{model_key_final}_template.csv",
+            mime="text/csv"
+        )
+
+        uploaded_final = st.file_uploader(
+            "Видео белгілері бар CSV файлын жүктеңіз",
+            type=["csv"],
+            key="final_model_csv"
+        )
+
+        with st.expander("Модельге қажетті белгілер"):
+            table(pd.DataFrame({
+                "Белгі": columns_final
+            }))
+
+        if uploaded_final is not None:
+
+            if st.button(
+                "AI болжамын есептеу",
+                type="primary",
+                key="run_final_model"
+            ):
+
+                try:
+                    frame_final = pd.read_csv(uploaded_final)
+
+                    missing = [
+                        c for c in columns_final
+                        if c not in frame_final.columns
+                    ]
+
+                    if missing:
+                        st.error(
+                            "Жетіспейтін бағандар: "
+                            + ", ".join(missing)
+                        )
+                        return
+
+                    if frame_final.empty:
+                        st.error("CSV файлы бос.")
+                        return
+
+                    frame_final = frame_final[columns_final].copy()
+
+                    for column in columns_final:
+                        if column not in ["language", "ratio"]:
+                            frame_final[column] = pd.to_numeric(
+                                frame_final[column],
+                                errors="raise"
+                            )
+
+                    if model_key_final == "early":
+                        invalid = (
+                            frame_final["d2_views"].isna()
+                            | (frame_final["d2_views"] < 0)
+                            | (frame_final["d2_views"] >= 100000)
+                        )
+
+                        if invalid.any():
+                            st.error(
+                                "EARLY режимі D2-де 100 000 "
+                                "қаралымға жетпеген видеоларға арналған."
+                            )
+                            return
+
+                    scores_final = pack["model"].predict_proba(
+                        frame_final
+                    )[:, 1]
+
+                    result_final = pd.DataFrame({
+                        "Модель бағасы": scores_final,
+                        "Threshold": threshold_final,
+                        "Viral": scores_final >= threshold_final
+                    })
+
+                    result_final["Болжам"] = result_final[
+                        "Viral"
+                    ].map({
+                        True: "VIRAL",
+                        False: "NOT VIRAL"
+                    })
+
+                    table(result_final.round(6))
+
+                    score_final = float(scores_final[0])
+
+                    st.metric(
+                        "Бірінші видеоның модель бағасы",
+                        f"{score_final:.4f}"
+                    )
+
+                    st.progress(
+                        min(max(score_final, 0.0), 1.0)
+                    )
+
+                    if score_final >= threshold_final:
+                        st.success("AI болжамы: VIRAL")
+                    else:
+                        st.info("AI болжамы: NOT VIRAL")
+
+                    st.download_button(
+                        "Болжам нәтижесін жүктеу",
+                        result_final.to_csv(index=False),
+                        file_name="viral_ai_prediction.csv",
+                        mime="text/csv"
+                    )
+
+                except Exception as exc:
+                    st.error(f"Болжам жасау қатесі: {exc}")
+
+        st.caption(
+            "Модель бағасы вирустық таралуға кепілдік бермейді. "
+            "Нысана — D7 күні кемінде 100 000 қаралым."
+        )
+
+        return
+
+    st.divider()
+    st.header("Бастапқы болжам моделі")
+
     hero("Болжам жасау", "Модельдерді бірдей бейне параметрлерімен тексеруге болады.")
     e12 = research_results("e12")
     e13 = research_results("e13")
