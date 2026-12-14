@@ -70,6 +70,49 @@ def home():
     comparison = legacy_table("model_comparison.csv")
     hero(TITLE, "Жарияланым метадеректеріне сүйеніп, бейненің 100 000 қаралымға жету әлеуетін бағалау.",
          home=True)
+  
+    st.subheader("VIRAL AI — финалдық зерттеу")
+
+    st.caption(
+        "VIRAL-200K | E30–E35 | Тәуелсіз уақыттық тест"
+    )
+
+    col1, col2 = st.columns(2)
+
+    with col1, st.container(border=True):
+        st.subheader("PRE-PUBLISH AI")
+        st.write("Видео жарияланғанға дейінгі болжам")
+        st.caption("CatBoost · E29 · 36 белгі")
+        st.metric("Precision", "67.96%")
+        st.metric("Recall", "45.08%")
+        st.metric("Average Precision", "0.5858")
+        st.write("Тест: 32 399 видео")
+
+    with col2, st.container(border=True):
+        st.subheader("EARLY VIRAL AI")
+        st.write("Видео жарияланғаннан кейінгі болжам")
+        st.caption("LightGBM · D2 · 44 белгі")
+        st.metric("Precision", "40.83%")
+        st.metric("Recall", "86.25%")
+        st.metric("Average Precision", "0.7066")
+        st.write("Тест: 31 407 видео")
+
+    st.success(
+        "Автор тарихы мен алғашқы реакцияларды "
+        "қолдану болжам сапасын жақсартты."
+    )
+
+    st.info(
+        "Жаңа модельдердің зерттеу нәтижелері көрсетілген. "
+        "Болжам формасында әзірше бұрынғы модель жұмыс істейді."
+    )
+
+    st.markdown(
+        "[Толық Google Colab зерттеуі](https://colab.research.google.com/github/enkh75/viral-ai-tiktok/blob/main/VIRAL_AI_FINAL_RESEARCH.delivery.ipynb)"
+    )
+
+    st.divider()
+
     scale = research_results("e11_dataset")
     with st.container(key="home_metrics"):
         if scale:
