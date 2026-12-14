@@ -1350,6 +1350,141 @@ def results_page():
 
 
 def metrics_page():
+  
+    st.header("VIRAL AI — финалдық метрикалар")
+
+    mode = st.radio(
+        "Модельді таңдаңыз",
+        ["PRE-PUBLISH CatBoost", "EARLY LightGBM"],
+        horizontal=True,
+        key="final_metrics_mode"
+    )
+
+    if mode == "PRE-PUBLISH CatBoost":
+        tp, fp, fn, tn = 545, 257, 664, 30933
+        ap, auc = 0.585837, 0.940743
+    else:
+        tp, fp, fn, tn = 207, 300, 33, 30867
+        ap, auc = 0.706635, 0.984272
+
+    n = tp + fp + fn + tn
+
+    precision = tp / (tp + fp)
+    recall = tp / (tp + fn)
+    accuracy = (tp + tn) / n
+    f1 = 2 * tp / (2 * tp + fp + fn)
+    fpr = fp / (fp + tn)
+
+    st.subheader("Confusion Matrix")
+
+    cards([
+        ("TP — дұрыс Viral", str(tp)),
+        ("FP — жалған Viral", str(fp))
+    ])
+
+    cards([
+        ("FN — табылмаған Viral", str(fn)),
+        ("TN — дұрыс Not Viral", str(tn))
+    ])
+
+    left, right = st.columns(2)
+
+    with left:
+        with st.container(border=True):
+            st.subheader("Precision")
+            st.latex(r"\frac{TP}{TP+FP}")
+            st.write(
+                "Viral деп болжанған видеолардың "
+                "қаншасы шынымен Viral?"
+            )
+            st.write(f"{tp} / ({tp} + {fp})")
+            st.metric("Нәтиже", f"{precision:.2%}")
+
+        with st.container(border=True):
+            st.subheader("F1-score")
+            st.latex(r"\frac{2TP}{2TP+FP+FN}")
+            st.write("Precision және Recall балансы.")
+            st.write(
+                f"{2*tp} / ({2*tp} + {fp} + {fn})"
+            )
+            st.metric("Нәтиже", f"{f1:.2%}")
+
+        with st.container(border=True):
+            st.subheader("Average Precision")
+            st.latex(r"\sum_n (R_n-R_{n-1})P_n")
+            st.write(
+                "Әртүрлі шектердегі Precision және "
+                "Recall нәтижелерін жинақтайды."
+            )
+            st.metric("Нәтиже", f"{ap:.6f}")
+
+    with right:
+        with st.container(border=True):
+            st.subheader("Recall")
+            st.latex(r"\frac{TP}{TP+FN}")
+            st.write(
+                "Барлық нақты Viral видеолардың "
+                "қаншасын модель анықтады?"
+            )
+            st.write(f"{tp} / ({tp} + {fn})")
+            st.metric("Нәтиже", f"{recall:.2%}")
+
+        with st.container(border=True):
+            st.subheader("Accuracy")
+            st.latex(r"\frac{TP+TN}{TP+TN+FP+FN}")
+            st.write("Барлық дұрыс болжамдардың үлесі.")
+            st.write(f"({tp} + {tn}) / {n}")
+            st.metric("Нәтиже", f"{accuracy:.2%}")
+
+        with st.container(border=True):
+            st.subheader("ROC-AUC")
+            st.latex(
+                r"\int_0^1 TPR(FPR)\,dFPR"
+            )
+            st.write(
+                "Модельдің екі класты ажырату қабілеті."
+            )
+            st.metric("Нәтиже", f"{auc:.6f}")
+
+    st.subheader("False Positive Rate")
+
+    st.latex(r"FPR=\frac{FP}{FP+TN}")
+
+    st.write(f"{fp} / ({fp} + {tn})")
+
+    st.metric("FPR", f"{fpr:.2%}")
+
+    st.subheader("Неліктен AP негізгі метрика?")
+
+    baseline_accuracy = (tn + fp) / n
+
+    cards([
+        ("Модель Accuracy", f"{accuracy:.2%}"),
+        ("Барлығын Not Viral деу", f"{baseline_accuracy:.2%}")
+    ])
+
+    st.warning(
+        "Кластар теңгерімсіз болғандықтан, жоғары "
+        "Accuracy модельдің жақсы жұмыс істейтінін "
+        "міндетті түрде білдірмейді."
+    )
+
+    st.info(
+        "Average Precision сирек кездесетін Viral "
+        "класының ранжирлеу сапасын бағалау үшін "
+        "негізгі метрика ретінде таңдалды."
+    )
+
+    st.caption(
+        "Precision, Recall, F1, Accuracy және FPR "
+        "қателер матрицасынан есептеледі. AP және "
+        "ROC-AUC сақталған тәуелсіз тест нәтижелерінен "
+        "алынды."
+    )
+
+    st.divider()
+    st.header("Бастапқы метрикалардың мұрағаты")
+
     hero("Метрикалар", "Формулалар, мағынасы және қателер матрицасынан есептелген нақты мәндер.")
     measures = [
         ("Accuracy", r"\frac{TP+TN}{TP+TN+FP+FN}", "Барлық дұрыс болжамдардың үлесі.",
